@@ -1,0 +1,14 @@
+# names.yaml — Mapping de nombres de usuario de Clockify a nombres reales
+#
+# Formato:
+#   nombre_en_clockify: Nombre Real Mostrado
+#
+# El nombre en Clockify es el que aparece en la columna "User" del CSV exportado.
+# Si un usuario no está en este fichero, se muestra su nombre de Clockify tal cual.
+#
+# Ejemplo:
+#   john.doe@company.com: John Doe
+#   jane_smith: Jane Smith
+#   dummy: Nombre Real
+
+dummy: dummy
