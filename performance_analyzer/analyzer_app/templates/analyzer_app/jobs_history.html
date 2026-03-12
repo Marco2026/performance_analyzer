@@ -1,0 +1,37 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}Historial{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>Historial de ejecuciones</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Tipo</th>
+        <th>Estado</th>
+        <th>Inicio</th>
+        <th>Fin</th>
+        <th>Error</th>
+        <th>Detalle</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for job in jobs %}
+      <tr>
+        <td>{{ job.id }}</td>
+        <td>{{ job.get_analysis_type_display }}</td>
+        <td><span class="badge {{ job.status }}">{{ job.status }}</span></td>
+        <td>{{ job.started_at|default:"-" }}</td>
+        <td>{{ job.finished_at|default:"-" }}</td>
+        <td>{{ job.error_message|default:"-" }}</td>
+        <td><a href="{% url 'analyzer_app:job_detail' job.id %}">Ver</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7">No hay ejecuciones todavía.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

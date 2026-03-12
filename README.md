@@ -6,6 +6,8 @@ Herramienta de análisis de rendimiento de equipo que combina dos fuentes de dat
 
 Genera gráficos PNG y CSVs listos para incluir en informes de sprint.
 
+Ahora incluye una interfaz web en Django para lanzar tareas de Clockify y GitHub sin usar CLI.
+
 ---
 
 ## Requisitos
@@ -18,44 +20,48 @@ pip install -r requirements.txt
 
 ---
 
-## Configuración
+## Uso web (Django)
 
-Edita [`config.yaml`](config.yaml) para ajustar los parámetros. Es el único fichero que necesitas tocar para cambiar de sprint, repositorio o CSV.
-
-```yaml
-output_dir: output        # carpeta donde se guardan CSVs y PNGs
-
-charts:
-  save: true              # guardar gráficos como PNG
-  show: false             # mostrar gráficos interactivos
-
-clockify:
-  csv_path: clockify_analyzer/data/clockify_detailed_report.csv
-  weeks: 5                # semanas del período analizado
-  names_file: names.yaml  # mapping nombre_clockify → nombre_real
-  thresholds:
-    ideal_hours_per_week: 10
-    min_hours_per_week: 8
-
-github:
-  token: "${GITHUB_TOKEN}" # o ponlo directamente aquí
-  owner: MiOrganizacion
-  repo: MiRepositorio
-  start_date: "2026-03-05"
-  end_date:   "2026-03-12"
-```
-
-### Token de GitHub
-
-Exporta tu token como variable de entorno (recomendado):
+### 1) Inicializar base de datos
 
 ```bash
-export GITHUB_TOKEN=ghp_xxxxxxxxxxxx
+cd performance_analyzer
+python manage.py migrate
 ```
+
+### 2) Levantar servidor
+
+```bash
+cd performance_analyzer
+python manage.py runserver
+```
+
+### 3) Abrir interfaz
+
+Accede a `http://127.0.0.1:8000/`.
+
+En la UI encontrarás:
+- Formulario Clockify: CSV, semanas, nombres y umbrales.
+- Formulario GitHub: token por ejecución, owner, repo y rango de fechas.
+- Formulario combinado Clockify + GitHub.
+- Historial de ejecuciones con estado (`pending`, `running`, `completed`, `failed`).
+- Vista de detalle con previsualización de CSV, gráficas embebidas y descargas.
+
+Los resultados se guardan por ejecución en `performance_analyzer/media/results/job_<id>/`.
+
+---
+
+## Configuración
+
+La configuracion principal ya se proporciona en los formularios de la interfaz Django.
+
+### Parametros de GitHub
+
+El token se introduce por ejecucion en el formulario y no se persiste en base de datos.
 
 ### Mapping de nombres (Clockify)
 
-Edita [`clockify_names.yaml`](clockify_names.yaml) para traducir los nombres de usuario de Clockify a nombres reales y [`github_names.yaml`](github_names.yaml) para traducir los nombres de usuario de Github a nombres reales:
+Edita `clockify_names.yaml` para traducir los nombres de usuario de Clockify a nombres reales y `github_names.yaml` para traducir los nombres de usuario de GitHub a nombres reales:
 
 ```yaml
 john.doe@empresa.com: John Doe
@@ -64,45 +70,9 @@ jane_smith: Jane Smith
 
 ---
 
-## Uso
-
-```bash
-# Analizar solo Clockify
-python main.py clockify
-
-# Analizar solo GitHub
-python main.py github
-
-# Ejecutar ambos en secuencia
-python main.py all
-```
-
-### Overrides por CLI
-
-Los argumentos de la CLI tienen prioridad sobre `config.yaml`:
-
-```bash
-# Clockify con CSV y semanas distintas
-python main.py clockify --csv ruta/al/report.csv --weeks 3
-
-# GitHub con fechas y repositorio distintos
-python main.py github --start 2026-02-01 --end 2026-02-28 --owner OtraOrg --repo OtroRepo
-
-# Mostrar gráficos interactivos en lugar de (o además de) guardarlos
-python main.py all --show
-
-# Usar un fichero de configuración alternativo
-python main.py --config sprints/sprint2.yaml github
-
-# Guardar la salida en un directorio específico
-python main.py github --output output/sprint1
-```
-
----
-
 ## Salida
 
-Todos los ficheros se guardan en `output_dir` (por defecto `output/`):
+Todos los ficheros se guardan por job dentro de `performance_analyzer/media/results/job_<id>/`:
 
 | Fichero | Descripción |
 |---|---|
@@ -120,23 +90,20 @@ Todos los ficheros se guardan en `output_dir` (por defecto `output/`):
 
 ```
 performance_analyzer/
-├── config.yaml              # Configuración principal
-├── names.yaml               # Mapping nombres Clockify → reales
-├── main.py                  # CLI entry point
 ├── requirements.txt
 │
-├── core/
-│   ├── base_analyzer.py     # Clase base (Template Method)
-│   └── config_loader.py     # Carga YAML + merge con args CLI
-│
-├── clockify/
-│   ├── loader.py            # Carga y prepara el CSV
-│   ├── charts.py            # Gráficos de horas
-│   └── analyzer.py          # Orquestador Clockify
-│
-└── github/
-    ├── fetcher.py           # Descarga issues de la API de GitHub
-    ├── selector.py          # Agrega métricas por usuario
-    ├── charts.py            # Gráficos de issues
-    └── analyzer.py          # Orquestador GitHub
+├── clockify_names.yaml       # Mapping nombres Clockify → reales
+├── github_names.yaml         # Mapping nombres GitHub → reales
+└── performance_analyzer/
+  ├── manage.py
+  ├── media/                # resultados y uploads
+  └── analyzer_app/
+    ├── models.py         # jobs e historial
+    ├── services.py       # ejecucion de analisis
+    ├── forms.py          # formularios web
+    ├── views.py          # vistas y endpoints
+    └── logic/
+      ├── common/base_analyzer.py
+      ├── clockify/     # logica completa clockify
+      └── github/       # logica completa github
 ```

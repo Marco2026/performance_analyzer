@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Performance Analyzer{% endblock %}</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #132238;
+      --muted: #5c6f85;
+      --primary: #006d77;
+      --secondary: #83c5be;
+      --danger: #b00020;
+      --border: #d7e0ea;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: radial-gradient(circle at 20% 10%, #e8f4f3, var(--bg) 35%);
+      color: var(--text);
+    }
+
+    .container {
+      width: min(1200px, 92vw);
+      margin: 24px auto 48px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      gap: 12px;
+    }
+
+    .header h1 { margin: 0; font-size: 1.6rem; }
+    .nav a {
+      color: var(--primary);
+      text-decoration: none;
+      margin-left: 12px;
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 6px 16px rgba(18, 47, 77, 0.08);
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1.1rem;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    form p { margin: 10px 0; }
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: 600;
+      color: #1e344d;
+    }
+
+    input, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+      background: #fff;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn:hover { filter: brightness(1.06); }
+
+    .badge {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      background: #edf2f7;
+      color: #324a63;
+    }
+
+    .badge.pending { background: #fff3cd; color: #856404; }
+    .badge.running { background: #d1ecf1; color: #0c5460; }
+    .badge.completed { background: #d4edda; color: #155724; }
+    .badge.failed { background: #f8d7da; color: var(--danger); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { background: #f1f6fa; }
+
+    img {
+      max-width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      padding: 6px;
+      margin-top: 8px;
+    }
+
+    .errorlist {
+      color: var(--danger);
+      margin: 6px 0;
+      padding-left: 20px;
+    }
+
+    .alert {
+      border-radius: 8px;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #f5c6cb;
+      color: #721c24;
+      background: #f8d7da;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Performance Analyzer</h1>
+      <div class="nav">
+        <a href="{% url 'analyzer_app:index' %}">Lanzar análisis</a>
+        <a href="{% url 'analyzer_app:jobs_history' %}">Historial</a>
+      </div>
+    </div>
+    {% block content %}{% endblock %}
+  </div>
+</body>
+</html>

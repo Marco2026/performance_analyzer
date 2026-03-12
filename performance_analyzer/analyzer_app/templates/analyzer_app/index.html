@@ -1,0 +1,65 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}Lanzar análisis{% endblock %}
+
+{% block content %}
+<div class="grid">
+  <section class="card">
+    <h2>Clockify</h2>
+    <p class="meta">Sube CSV y configura semanas/umbrales.</p>
+    <form action="{% url 'analyzer_app:run_clockify' %}" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ clockify_form.as_p }}
+      <button class="btn" type="submit">Ejecutar Clockify</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>GitHub</h2>
+    <p class="meta">Token por ejecución, sin persistencia en base de datos.</p>
+    <form action="{% url 'analyzer_app:run_github' %}" method="post">
+      {% csrf_token %}
+      {{ github_form.as_p }}
+      <button class="btn" type="submit">Ejecutar GitHub</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Clockify + GitHub</h2>
+    <p class="meta">Ejecuta ambos análisis en la misma tarea.</p>
+    <form action="{% url 'analyzer_app:run_all' %}" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ all_form.as_p }}
+      <button class="btn" type="submit">Ejecutar Todo</button>
+    </form>
+  </section>
+</div>
+
+<section class="card" style="margin-top: 16px;">
+  <h2>Últimas ejecuciones</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Tipo</th>
+        <th>Estado</th>
+        <th>Creada</th>
+        <th>Acción</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for job in recent_jobs %}
+      <tr>
+        <td>{{ job.id }}</td>
+        <td>{{ job.get_analysis_type_display }}</td>
+        <td><span class="badge {{ job.status }}">{{ job.status }}</span></td>
+        <td>{{ job.created_at }}</td>
+        <td><a href="{% url 'analyzer_app:job_detail' job.id %}">Ver detalle</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">Todavía no hay ejecuciones.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

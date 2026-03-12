@@ -1,19 +1,3 @@
-"""
-fetcher.py — Obtiene issues de GitHub vía API REST.
-
-Funciones:
-    fetch_closed_issues(token, owner, repo, start_date, end_date) → list[dict]
-    fetch_open_issues(token, owner, repo, start_date, end_date)   → list[dict]
-    fetch_all_issues(token, owner, repo, start_date, end_date)    → list[dict]
-
-Cada issue devuelta contiene:
-    {
-        "number": int, "title": str, "assignees": list[str],
-        "created_at": datetime, "closed_at": datetime | None,
-        "duration_days": float, "status": "closed" | "open",
-    }
-"""
-
 from datetime import datetime, timezone
 
 import requests
@@ -36,15 +20,11 @@ def fetch_closed_issues(
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> list[dict]:
-    """
-    Descarga issues cerradas y filtra por fecha de cierre en [start_date, end_date].
-    La duración se acota al rango indicado (no se cuenta tiempo previo a start_date).
-    """
     headers = {"Authorization": f"token {token}"}
     url = f"https://api.github.com/repos/{owner}/{repo}/issues?state=closed&per_page=100"
 
     start_date = _to_aware(start_date)
-    end_date   = _to_aware(end_date)
+    end_date = _to_aware(end_date)
     result = []
 
     while url:
@@ -65,15 +45,17 @@ def fetch_closed_issues(
             duration_start = max(created_at, start_date) if start_date else created_at
             duration_days = (closed_at - duration_start).total_seconds() / 86400
 
-            result.append({
-                "number":        issue["number"],
-                "title":         issue["title"],
-                "assignees":     [u["login"] for u in issue["assignees"]],
-                "created_at":    created_at,
-                "closed_at":     closed_at,
-                "duration_days": duration_days,
-                "status":        "closed",
-            })
+            result.append(
+                {
+                    "number": issue["number"],
+                    "title": issue["title"],
+                    "assignees": [user["login"] for user in issue["assignees"]],
+                    "created_at": created_at,
+                    "closed_at": closed_at,
+                    "duration_days": duration_days,
+                    "status": "closed",
+                }
+            )
 
         url = response.links.get("next", {}).get("url")
 
@@ -87,19 +69,13 @@ def fetch_open_issues(
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> list[dict]:
-    """
-    Descarga issues abiertas y calcula su duración acumulada desde created_at
-    hasta end_date (o hasta ahora si no se especifica end_date).
-
-    Se incluye una issue si fue creada antes o en el extremo superior del rango.
-    """
     headers = {"Authorization": f"token {token}"}
     url = f"https://api.github.com/repos/{owner}/{repo}/issues?state=open&per_page=100"
 
     start_date = _to_aware(start_date)
-    end_date   = _to_aware(end_date)
-    now        = datetime.now(tz=timezone.utc)
-    reference  = min(end_date, now) if end_date else now
+    end_date = _to_aware(end_date)
+    now = datetime.now(tz=timezone.utc)
+    reference = min(end_date, now) if end_date else now
 
     result = []
 
@@ -118,15 +94,17 @@ def fetch_open_issues(
             duration_start = max(created_at, start_date) if start_date else created_at
             duration_days = (reference - duration_start).total_seconds() / 86400
 
-            result.append({
-                "number":        issue["number"],
-                "title":         issue["title"],
-                "assignees":     [u["login"] for u in issue["assignees"]],
-                "created_at":    created_at,
-                "closed_at":     None,
-                "duration_days": duration_days,
-                "status":        "open",
-            })
+            result.append(
+                {
+                    "number": issue["number"],
+                    "title": issue["title"],
+                    "assignees": [user["login"] for user in issue["assignees"]],
+                    "created_at": created_at,
+                    "closed_at": None,
+                    "duration_days": duration_days,
+                    "status": "open",
+                }
+            )
 
         url = response.links.get("next", {}).get("url")
 
@@ -140,7 +118,10 @@ def fetch_all_issues(
     start_date: datetime | None = None,
     end_date: datetime | None = None,
 ) -> list[dict]:
-    """Devuelve issues cerradas (filtradas por rango) + issues abiertas combinadas."""
-    closed = fetch_closed_issues(token, owner, repo, start_date, end_date)
-    open_  = fetch_open_issues(token, owner, repo, start_date, end_date)
-    return closed + open_
+    return fetch_closed_issues(token, owner, repo, start_date, end_date) + fetch_open_issues(
+        token,
+        owner,
+        repo,
+        start_date,
+        end_date,
+    )

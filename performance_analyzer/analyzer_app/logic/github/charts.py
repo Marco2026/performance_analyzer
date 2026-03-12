@@ -1,13 +1,3 @@
-"""
-charts.py — Gráficos de barras para métricas de GitHub Issues.
-
-Funciones:
-    plot_issues_per_user(data, output_dir, title_suffix, save, show)
-    plot_avg_duration_per_user(data, output_dir, title_suffix, save, show)
-    plot_total_duration_per_user(data, output_dir, title_suffix, save, show)
-    plot_all(summary, output_dir, title_suffix, save, show) → list[str]
-"""
-
 import os
 import statistics
 
@@ -22,15 +12,18 @@ def _bar_chart(
     title: str,
     filename: str,
     output_dir: str,
-    color: str = "#008080",
-    save: bool = True,
-    show: bool = False,
+    color: str,
+    save: bool,
+    show: bool,
 ) -> str | None:
+    if not values:
+        return None
+
     os.makedirs(output_dir, exist_ok=True)
 
-    sorted_items = sorted(values.items(), key=lambda v: v[1])
-    users = [u for u, _ in sorted_items]
-    vals  = [v for _, v in sorted_items]
+    sorted_items = sorted(values.items(), key=lambda item: item[1])
+    users = [user for user, _ in sorted_items]
+    vals = [val for _, val in sorted_items]
     mean_val = statistics.mean(vals)
 
     fig, ax = plt.subplots(figsize=(max(8, len(users) * 0.9), 6))
@@ -41,16 +34,15 @@ def _bar_chart(
     ax.set_ylabel(ylabel, fontsize=12)
     ax.set_title(title, fontsize=14, fontweight="bold")
     ax.set_ylim(0, max(vals) + 1)
-
     plt.xticks(rotation=45, ha="right", fontsize=12, fontweight="bold")
     ax.axhline(y=mean_val, color="green", linestyle="-", linewidth=2, label="Media")
     ax.legend(loc="upper left")
 
-    for bar, val in zip(bars, vals):
+    for bar, value in zip(bars, vals):
         ax.text(
             bar.get_x() + bar.get_width() / 2,
             bar.get_height() + max(vals) * 0.02,
-            f"{val:.1f}" if isinstance(val, float) else str(val),
+            f"{value:.1f}" if isinstance(value, float) else str(value),
             ha="center",
             va="bottom",
             fontsize=10,
@@ -70,18 +62,12 @@ def _bar_chart(
     return out_path
 
 
-def plot_issues_per_user(
-    data: dict[str, int],
-    output_dir: str = "output",
-    title_suffix: str = "",
-    save: bool = True,
-    show: bool = False,
-) -> str | None:
+def plot_issues_per_user(data: dict[str, int], output_dir: str, title_suffix: str, save: bool, show: bool) -> str | None:
     return _bar_chart(
         values=data,
         xlabel="Usuario",
-        ylabel="Nº issues",
-        title=f"Número de issues por persona{title_suffix}",
+        ylabel="N issues",
+        title=f"Numero de issues por persona{title_suffix}",
         filename="issues_per_user.png",
         output_dir=output_dir,
         color="steelblue",
@@ -92,16 +78,16 @@ def plot_issues_per_user(
 
 def plot_avg_duration_per_user(
     data: dict[str, float],
-    output_dir: str = "output",
-    title_suffix: str = "",
-    save: bool = True,
-    show: bool = False,
+    output_dir: str,
+    title_suffix: str,
+    save: bool,
+    show: bool,
 ) -> str | None:
     return _bar_chart(
         values=data,
         xlabel="Usuario",
-        ylabel="Días (media)",
-        title=f"Duración media de issues por persona (días){title_suffix}",
+        ylabel="Dias (media)",
+        title=f"Duracion media de issues por persona (dias){title_suffix}",
         filename="avg_duration_per_user.png",
         output_dir=output_dir,
         color="#008080",
@@ -110,22 +96,15 @@ def plot_avg_duration_per_user(
     )
 
 
-def plot_all(
-    summary: dict[str, dict],
-    output_dir: str = "output",
-    title_suffix: str = "",
-    save: bool = True,
-    show: bool = False,
-) -> list[str]:
-    """Genera los tres gráficos y devuelve la lista de rutas guardadas."""
-    num_issues   = {u: v["num_issues"]          for u, v in summary.items()}
-    avg_duration = {u: v["avg_duration_days"]   for u, v in summary.items()}
+def plot_all(summary: dict[str, dict], output_dir: str, title_suffix: str, save: bool, show: bool) -> list[str]:
+    num_issues = {user: values["num_issues"] for user, values in summary.items()}
+    avg_duration = {user: values["avg_duration_days"] for user, values in summary.items()}
 
     paths = []
-    for p in [
+    for path in [
         plot_issues_per_user(num_issues, output_dir, title_suffix, save, show),
         plot_avg_duration_per_user(avg_duration, output_dir, title_suffix, save, show),
     ]:
-        if p:
-            paths.append(p)
+        if path:
+            paths.append(path)
     return paths

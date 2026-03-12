@@ -1,0 +1,71 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}Detalle job {{ job.id }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>Job #{{ job.id }} - {{ job.get_analysis_type_display }}</h2>
+  <p>
+    Estado: <span class="badge {{ job.status }}">{{ job.status }}</span><br>
+    Creado: {{ job.created_at }}<br>
+    Iniciado: {{ job.started_at|default:"-" }}<br>
+    Finalizado: {{ job.finished_at|default:"-" }}
+  </p>
+
+  {% if job.error_message %}
+  <div class="alert">{{ job.error_message }}</div>
+  {% endif %}
+</section>
+
+<section class="card" style="margin-top: 16px;">
+  <h2>Archivos generados</h2>
+  <ul>
+    {% for file in files %}
+      <li><a href="{{ MEDIA_URL }}{{ file.relative_path }}" target="_blank" rel="noreferrer">{{ file.name }}</a> ({{ file.kind }})</li>
+    {% empty %}
+      <li>Sin archivos generados.</li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% if images %}
+<section class="card" style="margin-top: 16px;">
+  <h2>Gráficas</h2>
+  {% for image in images %}
+    <h3>{{ image.name }}</h3>
+    <img src="{{ MEDIA_URL }}{{ image.relative_path }}" alt="{{ image.name }}">
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if csv_previews %}
+<section class="card" style="margin-top: 16px;">
+  <h2>Previsualización de CSV</h2>
+  {% for csv_item in csv_previews %}
+    <h3>{{ csv_item.name }}</h3>
+    {% if csv_item.preview.error %}
+      <p>{{ csv_item.preview.error }}</p>
+    {% else %}
+      <table>
+        <thead>
+          <tr>
+            {% for h in csv_item.preview.headers %}
+              <th>{{ h }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in csv_item.preview.rows %}
+            <tr>
+              {% for cell in row %}
+                <td>{{ cell }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}
