@@ -96,6 +96,7 @@ class GitHubAnalyzer(BaseAnalyzer):
 
         cfg = self.config["github"]
         chart_cfg = self.config.get("charts", {})
+        custom_cfg = self.config.get("chart_customizations", {})
         output_dir = self.config["output_dir"]
 
         start = cfg.get("start_date", "")
@@ -108,4 +109,5 @@ class GitHubAnalyzer(BaseAnalyzer):
             title_suffix=suffix,
             save=chart_cfg.get("save", True),
             show=chart_cfg.get("show", False),
+            customizations=custom_cfg,
         )

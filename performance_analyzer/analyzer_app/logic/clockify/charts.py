@@ -8,6 +8,7 @@ import seaborn as sns
 def _bar_chart(
     df: pd.DataFrame,
     title: str,
+    xlabel: str,
     ylabel: str,
     thresholds: dict,
     output_dir: str,
@@ -23,7 +24,7 @@ def _bar_chart(
     sns.barplot(x="User", y="Duration (h)", data=df, palette=colors, edgecolor="black", ax=ax)
 
     ax.set_title(title, fontsize=14, fontweight="bold")
-    ax.set_xlabel("Miembro", fontsize=12)
+    ax.set_xlabel(xlabel, fontsize=12)
     ax.set_ylabel(ylabel, fontsize=12)
     plt.xticks(rotation=45, ha="right", fontsize=12, fontweight="bold")
 
@@ -65,11 +66,14 @@ def plot_total_hours(
     output_dir: str,
     save: bool,
     show: bool,
+    labels: dict | None = None,
 ) -> str | None:
+    labels = labels or {}
     return _bar_chart(
         df=df,
-        title="Tiempo total (horas) trabajado por miembro",
-        ylabel="Horas trabajadas",
+        title=labels.get("title") or "Tiempo total (horas) trabajado por miembro",
+        xlabel=labels.get("xlabel") or "Miembro",
+        ylabel=labels.get("ylabel") or "Horas trabajadas",
         thresholds=thresholds,
         output_dir=output_dir,
         filename="clockify_total_hours.png",
@@ -85,14 +89,17 @@ def plot_weekly_avg(
     output_dir: str,
     save: bool,
     show: bool,
+    labels: dict | None = None,
 ) -> str | None:
+    labels = labels or {}
     weekly = df.copy()
     weekly["Duration (h)"] = weekly["Duration (h)"] / weeks
 
     return _bar_chart(
         df=weekly,
-        title="Tiempo medio semanal (horas) trabajado por miembro",
-        ylabel="Horas / semana",
+        title=labels.get("title") or "Tiempo medio semanal (horas) trabajado por miembro",
+        xlabel=labels.get("xlabel") or "Miembro",
+        ylabel=labels.get("ylabel") or "Horas / semana",
         thresholds=thresholds,
         output_dir=output_dir,
         filename="clockify_weekly_avg.png",

@@ -62,12 +62,21 @@ def _bar_chart(
     return out_path
 
 
-def plot_issues_per_user(data: dict[str, int], output_dir: str, title_suffix: str, save: bool, show: bool) -> str | None:
+def plot_issues_per_user(
+    data: dict[str, int],
+    output_dir: str,
+    title_suffix: str,
+    save: bool,
+    show: bool,
+    labels: dict | None = None,
+) -> str | None:
+    labels = labels or {}
+    title = labels.get("title") or f"Numero de issues por persona{title_suffix}"
     return _bar_chart(
         values=data,
-        xlabel="Usuario",
-        ylabel="N issues",
-        title=f"Numero de issues por persona{title_suffix}",
+        xlabel=labels.get("xlabel") or "Usuario",
+        ylabel=labels.get("ylabel") or "N issues",
+        title=title,
         filename="issues_per_user.png",
         output_dir=output_dir,
         color="steelblue",
@@ -82,12 +91,15 @@ def plot_avg_duration_per_user(
     title_suffix: str,
     save: bool,
     show: bool,
+    labels: dict | None = None,
 ) -> str | None:
+    labels = labels or {}
+    title = labels.get("title") or f"Duracion media de issues por persona (dias){title_suffix}"
     return _bar_chart(
         values=data,
-        xlabel="Usuario",
-        ylabel="Dias (media)",
-        title=f"Duracion media de issues por persona (dias){title_suffix}",
+        xlabel=labels.get("xlabel") or "Usuario",
+        ylabel=labels.get("ylabel") or "Dias (media)",
+        title=title,
         filename="avg_duration_per_user.png",
         output_dir=output_dir,
         color="#008080",
@@ -96,14 +108,36 @@ def plot_avg_duration_per_user(
     )
 
 
-def plot_all(summary: dict[str, dict], output_dir: str, title_suffix: str, save: bool, show: bool) -> list[str]:
+def plot_all(
+    summary: dict[str, dict],
+    output_dir: str,
+    title_suffix: str,
+    save: bool,
+    show: bool,
+    customizations: dict[str, dict[str, str]] | None = None,
+) -> list[str]:
+    customizations = customizations or {}
     num_issues = {user: values["num_issues"] for user, values in summary.items()}
     avg_duration = {user: values["avg_duration_days"] for user, values in summary.items()}
 
     paths = []
     for path in [
-        plot_issues_per_user(num_issues, output_dir, title_suffix, save, show),
-        plot_avg_duration_per_user(avg_duration, output_dir, title_suffix, save, show),
+        plot_issues_per_user(
+            num_issues,
+            output_dir,
+            title_suffix,
+            save,
+            show,
+            labels=customizations.get("github_issues_per_user"),
+        ),
+        plot_avg_duration_per_user(
+            avg_duration,
+            output_dir,
+            title_suffix,
+            save,
+            show,
+            labels=customizations.get("github_avg_duration_per_user"),
+        ),
     ]:
         if path:
             paths.append(path)

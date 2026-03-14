@@ -1,6 +1,7 @@
 {% extends "analyzer_app/base.html" %}
 
 {% block title %}Lanzar análisis{% endblock %}
+{% block page_title %}Panel{% endblock %}
 
 {% block content %}
 <div class="grid">
@@ -21,16 +22,6 @@
       {% csrf_token %}
       {{ github_form.as_p }}
       <button class="btn" type="submit">Ejecutar GitHub</button>
-    </form>
-  </section>
-
-  <section class="card">
-    <h2>Clockify + GitHub</h2>
-    <p class="meta">Ejecuta ambos análisis en la misma tarea.</p>
-    <form action="{% url 'analyzer_app:run_all' %}" method="post" enctype="multipart/form-data">
-      {% csrf_token %}
-      {{ all_form.as_p }}
-      <button class="btn" type="submit">Ejecutar Todo</button>
     </form>
   </section>
 </div>

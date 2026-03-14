@@ -1,6 +1,7 @@
 {% extends "analyzer_app/base.html" %}
 
 {% block title %}Detalle job {{ job.id }}{% endblock %}
+{% block page_title %}Detalle job {{ job.id }}{% endblock %}
 
 {% block content %}
 <section class="card">
@@ -31,10 +32,44 @@
 {% if images %}
 <section class="card" style="margin-top: 16px;">
   <h2>Gráficas</h2>
-  {% for image in images %}
-    <h3>{{ image.name }}</h3>
-    <img src="{{ MEDIA_URL }}{{ image.relative_path }}" alt="{{ image.name }}">
-  {% endfor %}
+  <div class="chart-grid">
+    {% for image in images %}
+      <article class="chart-card">
+        <h3>{{ image.name }}</h3>
+        <img src="{{ MEDIA_URL }}{{ image.relative_path }}" alt="{{ image.name }}">
+        <div class="actions">
+          {% if image.saved %}
+            <a class="btn btn-secondary" href="{% url 'analyzer_app:generated_charts' %}">Ya guardada</a>
+          {% else %}
+            <form method="post" action="{% url 'analyzer_app:save_chart' job.id image.name %}">
+              {% csrf_token %}
+              <button class="btn" type="submit">Anadir a graficas generadas</button>
+            </form>
+          {% endif %}
+          <a class="btn btn-secondary" href="{% url 'analyzer_app:download_chart' job.id image.name %}">Descargar</a>
+        </div>
+
+        {% if image.chart_key %}
+          <form method="post" action="{% url 'analyzer_app:update_chart_customization' job.id image.chart_key %}" style="margin-top: 10px;">
+            {% csrf_token %}
+            <p>
+              <label>Titulo</label>
+              <input type="text" name="title" value="{{ image.customization.title|default:'' }}">
+            </p>
+            <p>
+              <label>Eje X</label>
+              <input type="text" name="xlabel" value="{{ image.customization.xlabel|default:'' }}">
+            </p>
+            <p>
+              <label>Eje Y</label>
+              <input type="text" name="ylabel" value="{{ image.customization.ylabel|default:'' }}">
+            </p>
+            <button class="btn btn-secondary" type="submit">Actualizar grafica</button>
+          </form>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
 </section>
 {% endif %}
 

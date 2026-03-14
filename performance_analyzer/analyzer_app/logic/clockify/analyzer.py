@@ -24,6 +24,7 @@ class ClockifyAnalyzer(BaseAnalyzer):
     def chart(self) -> None:
         cfg = self.config["clockify"]
         chart_cfg = self.config.get("charts", {})
+        custom_cfg = self.config.get("chart_customizations", {})
         output_dir = self.config["output_dir"]
 
         weeks = cfg.get("weeks", 1)
@@ -49,6 +50,7 @@ class ClockifyAnalyzer(BaseAnalyzer):
             output_dir=output_dir,
             save=save,
             show=show,
+            labels=custom_cfg.get("clockify_total_hours"),
         )
         charts.plot_weekly_avg(
             df=self._processed,
@@ -57,4 +59,5 @@ class ClockifyAnalyzer(BaseAnalyzer):
             output_dir=output_dir,
             save=save,
             show=show,
+            labels=custom_cfg.get("clockify_weekly_avg"),
         )

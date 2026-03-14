@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import io
+import zipfile
 from pathlib import Path
 
 from django.conf import settings
@@ -8,6 +10,30 @@ from analyzer_app.logic.clockify.analyzer import ClockifyAnalyzer
 from analyzer_app.logic.github.analyzer import GitHubAnalyzer
 
 from .models import AnalysisJob
+
+CHART_REGISTRY = {
+    "clockify_total_hours": {
+        "filename": "clockify_total_hours.png",
+        "service": "clockify",
+    },
+    "clockify_weekly_avg": {
+        "filename": "clockify_weekly_avg.png",
+        "service": "clockify",
+    },
+    "github_issues_per_user": {
+        "filename": "issues_per_user.png",
+        "service": "github",
+    },
+    "github_avg_duration_per_user": {
+        "filename": "avg_duration_per_user.png",
+        "service": "github",
+    },
+}
+
+FILENAME_TO_CHART = {
+    item["filename"]: {"chart_key": key, "service": item["service"]}
+    for key, item in CHART_REGISTRY.items()
+}
 
 
 def _to_iso_date(value) -> str:
@@ -44,14 +70,26 @@ def _collect_files(output_dir: Path, output_subdir: str) -> list[dict]:
         elif ext in {"png", "jpg", "jpeg", "svg"}:
             kind = "image"
 
-        files.append(
-            {
-                "name": path.name,
-                "kind": kind,
-                "relative_path": f"{output_subdir}/{path.name}",
-            }
-        )
+        item = {
+            "name": path.name,
+            "kind": kind,
+            "relative_path": f"{output_subdir}/{path.name}",
+        }
+        if kind == "image":
+            chart_meta = FILENAME_TO_CHART.get(path.name, {})
+            item["service"] = chart_meta.get("service", _infer_service_from_name(path.name))
+            item["chart_key"] = chart_meta.get("chart_key", "")
+        files.append(item)
     return files
+
+
+def _infer_service_from_name(filename: str) -> str:
+    lower = filename.lower()
+    if lower.startswith("clockify_"):
+        return "clockify"
+    if "issues" in lower or "duration" in lower:
+        return "github"
+    return ""
 
 
 def _base_overrides() -> dict:
@@ -83,6 +121,53 @@ def _run_github(config: dict) -> None:
     GitHubAnalyzer(config).run()
 
 
+def resolve_job_file(job: AnalysisJob, filename: str, kind: str | None = None) -> dict | None:
+    for item in job.output_files or []:
+        if item.get("name") != filename:
+            continue
+        if kind and item.get("kind") != kind:
+            continue
+        return item
+    return None
+
+
+def safe_media_path(relative_path: str) -> Path:
+    candidate = (Path(settings.MEDIA_ROOT) / relative_path).resolve()
+    media_root = Path(settings.MEDIA_ROOT).resolve()
+    if candidate != media_root and media_root not in candidate.parents:
+        raise ValueError("Ruta de archivo invalida")
+    return candidate
+
+
+def build_saved_charts_zip(saved_items: list[dict], zip_name: str = "charts_saved.zip") -> tuple[str, bytes]:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        for item in saved_items:
+            file_path = safe_media_path(item["relative_path"])
+            if not file_path.exists() or not file_path.is_file():
+                continue
+            folder = item.get("service") or "otros"
+            zf.write(file_path, arcname=f"{folder}/{item['name']}")
+    return zip_name, buffer.getvalue()
+
+
+def extract_chart_customizations(parameters: dict) -> dict[str, dict[str, str]]:
+    customizations: dict[str, dict[str, str]] = {}
+    raw = parameters.get("chart_customizations") or {}
+    if not isinstance(raw, dict):
+        return customizations
+
+    for chart_key, labels in raw.items():
+        if chart_key not in CHART_REGISTRY or not isinstance(labels, dict):
+            continue
+        customizations[chart_key] = {
+            "title": str(labels.get("title") or ""),
+            "xlabel": str(labels.get("xlabel") or ""),
+            "ylabel": str(labels.get("ylabel") or ""),
+        }
+    return customizations
+
+
 def run_job(job: AnalysisJob, runtime_token: str | None = None) -> AnalysisJob:
     output_dir = _job_output_dir(job)
     job.mark_running()
@@ -91,6 +176,7 @@ def run_job(job: AnalysisJob, runtime_token: str | None = None) -> AnalysisJob:
         params = job.parameters or {}
         config = _base_overrides()
         config["output_dir"] = str(output_dir)
+        config["chart_customizations"] = extract_chart_customizations(params)
 
         if job.analysis_type in {AnalysisJob.TYPE_CLOCKIFY, AnalysisJob.TYPE_ALL}:
             if not job.clockify_csv:

@@ -1,0 +1,62 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}Graficas generadas{% endblock %}
+{% block page_title %}Graficas generadas{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="section-head">
+    <h2>Galeria guardada</h2>
+    {% if has_saved %}
+      <a class="btn" href="{% url 'analyzer_app:download_saved_charts' %}">Descargar todas las guardadas</a>
+    {% endif %}
+  </div>
+  <p class="meta">Este ZIP solo incluye las graficas que hayas anadido manualmente a esta ventana.</p>
+
+  {% if not has_saved %}
+    <p class="meta">No hay graficas guardadas todavia.</p>
+  {% else %}
+    <h3>Clockify</h3>
+    <div class="chart-grid">
+      {% for item in clockify_saved %}
+        <article class="chart-card">
+          <strong>{{ item.filename }}</strong>
+          <p class="meta">Job #{{ item.job_id }}</p>
+          <img src="{{ MEDIA_URL }}{{ item.relative_path }}" alt="{{ item.filename }}">
+          <div class="actions">
+            <a class="btn btn-secondary" href="{% url 'analyzer_app:download_chart' item.job_id item.filename %}">Descargar</a>
+            <form method="post" action="{% url 'analyzer_app:remove_saved_chart' item.id %}">
+              {% csrf_token %}
+              <button class="btn btn-danger" type="submit">Quitar</button>
+            </form>
+          </div>
+        </article>
+      {% empty %}
+        <p class="meta">No hay graficas de Clockify guardadas.</p>
+      {% endfor %}
+    </div>
+
+    <hr class="separator">
+
+    <h3>GitHub</h3>
+    <div class="chart-grid">
+      {% for item in github_saved %}
+        <article class="chart-card">
+          <strong>{{ item.filename }}</strong>
+          <p class="meta">Job #{{ item.job_id }}</p>
+          <img src="{{ MEDIA_URL }}{{ item.relative_path }}" alt="{{ item.filename }}">
+          <div class="actions">
+            <a class="btn btn-secondary" href="{% url 'analyzer_app:download_chart' item.job_id item.filename %}">Descargar</a>
+            <form method="post" action="{% url 'analyzer_app:remove_saved_chart' item.id %}">
+              {% csrf_token %}
+              <button class="btn btn-danger" type="submit">Quitar</button>
+            </form>
+          </div>
+        </article>
+      {% empty %}
+        <p class="meta">No hay graficas de GitHub guardadas.</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

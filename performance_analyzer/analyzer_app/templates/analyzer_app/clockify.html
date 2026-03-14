@@ -1,0 +1,54 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}Clockify{% endblock %}
+{% block page_title %}Clockify{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>Nuevo analisis de Clockify</h2>
+  <p class="meta">Sube tu CSV y, si quieres, define titulos y nombres de ejes para las graficas.</p>
+  <form action="{% url 'analyzer_app:run_clockify' %}" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ clockify_form.as_p }}
+    <button class="btn" type="submit">Ejecutar Clockify</button>
+  </form>
+</section>
+
+<section class="card" style="margin-top: 16px;">
+  <div class="section-head">
+    <h2>Graficas recientes de Clockify</h2>
+  </div>
+  {% for item in recent_jobs %}
+    <div style="margin-bottom: 16px;">
+      <p class="meta">Job #{{ item.job.id }} - <span class="badge {{ item.job.status }}">{{ item.job.status }}</span> - {{ item.job.created_at }}</p>
+      {% if item.images %}
+        <div class="chart-grid">
+          {% for image in item.images %}
+            <article class="chart-card">
+              <strong>{{ image.name }}</strong>
+              <img src="{{ MEDIA_URL }}{{ image.relative_path }}" alt="{{ image.name }}">
+              <div class="actions">
+                {% if image.saved %}
+                  <a class="btn btn-secondary" href="{% url 'analyzer_app:generated_charts' %}">Ya guardada</a>
+                {% else %}
+                  <form method="post" action="{% url 'analyzer_app:save_chart' item.job.id image.name %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button class="btn" type="submit">Anadir a graficas generadas</button>
+                  </form>
+                {% endif %}
+                <a class="btn btn-secondary" href="{% url 'analyzer_app:download_chart' item.job.id image.name %}">Descargar</a>
+                <a class="btn btn-secondary" href="{% url 'analyzer_app:job_detail' item.job.id %}">Detalle</a>
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="meta">No hay graficas en este job.</p>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="meta">Aun no hay ejecuciones de Clockify.</p>
+  {% endfor %}
+</section>
+{% endblock %}

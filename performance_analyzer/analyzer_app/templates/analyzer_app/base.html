@@ -6,43 +6,145 @@
   <title>{% block title %}Performance Analyzer{% endblock %}</title>
   <style>
     :root {
-      --bg: #f4f7fb;
+      --bg: #f8f9f4;
       --card: #ffffff;
-      --text: #132238;
-      --muted: #5c6f85;
-      --primary: #006d77;
-      --secondary: #83c5be;
-      --danger: #b00020;
-      --border: #d7e0ea;
+      --text: #16200f;
+      --muted: #5f6d58;
+      --primary: #2f6d4f;
+      --primary-strong: #224f3a;
+      --danger: #982525;
+      --border: #d8dfd3;
+      --sidebar: #eef3e8;
+      --shadow: rgba(47, 68, 38, 0.12);
     }
 
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-      background: radial-gradient(circle at 20% 10%, #e8f4f3, var(--bg) 35%);
+      font-family: "Trebuchet MS", "Gill Sans", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 90% 10%, #e8f0df 0%, transparent 32%),
+        linear-gradient(160deg, #f8f9f4 0%, #eef3e8 100%);
       color: var(--text);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    .sidebar {
+      width: 280px;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 22px 16px;
+      transition: width 0.2s ease, padding 0.2s ease;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .sidebar.collapsed {
+      width: 76px;
+      padding: 22px 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.2;
+      transition: opacity 0.2s ease;
+    }
+
+    .sidebar.collapsed .brand-title,
+    .sidebar.collapsed .nav-text,
+    .sidebar.collapsed .sidebar-hint {
+      opacity: 0;
+      pointer-events: none;
+      width: 0;
+      overflow: hidden;
+      display: inline-block;
+    }
+
+    .toggle {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      height: 36px;
+      width: 36px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .sidebar-nav {
+      display: grid;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .sidebar-nav a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--text);
+      border: 1px solid transparent;
+      font-weight: 600;
+    }
+
+    .sidebar-nav a:hover {
+      background: #fff;
+      border-color: var(--border);
+    }
+
+    .sidebar-nav a.active {
+      background: #fff;
+      border-color: #c8d6bf;
+      box-shadow: 0 6px 16px var(--shadow);
+    }
+
+    .sidebar-hint {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
     }
 
     .container {
-      width: min(1200px, 92vw);
-      margin: 24px auto 48px;
+      width: min(1240px, 94vw);
+      margin: 22px auto 44px;
     }
 
-    .header {
+    .topbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 24px;
-      gap: 12px;
+      gap: 10px;
+      margin-bottom: 16px;
     }
 
-    .header h1 { margin: 0; font-size: 1.6rem; }
-    .nav a {
-      color: var(--primary);
-      text-decoration: none;
-      margin-left: 12px;
-      font-weight: 600;
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: 0.01em;
+    }
+
+    .topbar-meta {
+      color: var(--muted);
+      font-size: 0.9rem;
     }
 
     .grid {
@@ -56,7 +158,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px;
-      box-shadow: 0 6px 16px rgba(18, 47, 77, 0.08);
+      box-shadow: 0 8px 24px var(--shadow);
     }
 
     h2 {
@@ -94,9 +196,23 @@
       cursor: pointer;
       background: var(--primary);
       color: #fff;
+      text-decoration: none;
+      display: inline-block;
     }
 
-    .btn:hover { filter: brightness(1.06); }
+    .btn:hover { background: var(--primary-strong); }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: #fff;
+      color: var(--danger);
+      border: 1px solid #ecc8c8;
+    }
 
     .badge {
       display: inline-block;
@@ -114,6 +230,34 @@
     .badge.running { background: #d1ecf1; color: #0c5460; }
     .badge.completed { background: #d4edda; color: #155724; }
     .badge.failed { background: #f8d7da; color: var(--danger); }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .chart-grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+
+    .chart-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fcfdfb;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
 
     table {
       width: 100%;
@@ -155,18 +299,73 @@
       color: #721c24;
       background: #f8d7da;
     }
+
+    .separator {
+      margin: 18px 0;
+      border: none;
+      border-top: 1px dashed #bdccb3;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        display: block;
+      }
+
+      .sidebar {
+        position: static;
+        height: auto;
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .sidebar.collapsed {
+        width: 100%;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
-      <h1>Performance Analyzer</h1>
-      <div class="nav">
-        <a href="{% url 'analyzer_app:index' %}">Lanzar análisis</a>
-        <a href="{% url 'analyzer_app:jobs_history' %}">Historial</a>
-      </div>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <button id="sidebar-toggle" class="toggle" type="button">☰</button>
+      <h2 class="brand-title">Performance Analyzer</h2>
     </div>
-    {% block content %}{% endblock %}
-  </div>
+    <nav class="sidebar-nav">
+      <a href="{% url 'analyzer_app:clockify_page' %}" class="{% if active_nav == 'clockify' %}active{% endif %}"><span>◉</span><span class="nav-text">Clockify</span></a>
+      <a href="{% url 'analyzer_app:github_page' %}" class="{% if active_nav == 'github' %}active{% endif %}"><span>◉</span><span class="nav-text">GitHub</span></a>
+      <a href="{% url 'analyzer_app:jobs_history' %}" class="{% if active_nav == 'history' %}active{% endif %}"><span>◉</span><span class="nav-text">Historial</span></a>
+      <a href="{% url 'analyzer_app:generated_charts' %}" class="{% if active_nav == 'generated' %}active{% endif %}"><span>◉</span><span class="nav-text">Graficas generadas</span></a>
+    </nav>
+    <p class="sidebar-hint">Graficas guardadas: {{ saved_chart_count }}</p>
+  </aside>
+
+  <main class="main">
+    <div class="container">
+      <div class="topbar">
+        <h1>{% block page_title %}Panel{% endblock %}</h1>
+        <span class="topbar-meta">14 marzo 2026</span>
+      </div>
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var sidebar = document.getElementById("sidebar");
+      var toggle = document.getElementById("sidebar-toggle");
+      if (!sidebar || !toggle) return;
+
+      var key = "sidebar-collapsed";
+      if (localStorage.getItem(key) === "1") {
+        sidebar.classList.add("collapsed");
+      }
+
+      toggle.addEventListener("click", function () {
+        sidebar.classList.toggle("collapsed");
+        localStorage.setItem(key, sidebar.classList.contains("collapsed") ? "1" : "0");
+      });
+    })();
+  </script>
 </body>
 </html>
