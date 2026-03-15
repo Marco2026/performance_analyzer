@@ -15,6 +15,12 @@ def _load_name_mapping(names_file: str) -> dict[str, str]:
     return mapping or {}
 
 
+def _normalize_mapping(mapping: dict | None) -> dict[str, str]:
+    if not isinstance(mapping, dict):
+        return {}
+    return {str(key): str(value) for key, value in mapping.items()}
+
+
 def _remove_unused_columns(df: pd.DataFrame) -> pd.DataFrame:
     return df.loc[:, ~df.columns.str.contains(_DROP_PATTERNS, case=False, regex=True)]
 
@@ -35,9 +41,15 @@ def _apply_name_mapping(df: pd.DataFrame, mapping: dict[str, str]) -> pd.DataFra
     return normalized
 
 
-def load_and_prepare(csv_path: str, names_file: str | None = None) -> pd.DataFrame:
+def load_and_prepare(
+    csv_path: str,
+    names_file: str | None = None,
+    names_map: dict | None = None,
+) -> pd.DataFrame:
     dataframe = pd.read_csv(csv_path)
-    mapping = _load_name_mapping(names_file) if names_file else {}
+    mapping = _normalize_mapping(names_map)
+    if not mapping and names_file:
+        mapping = _load_name_mapping(names_file)
 
     return (
         dataframe.pipe(_remove_unused_columns)

@@ -9,7 +9,22 @@
   <p class="meta">Sube tu CSV y, si quieres, define titulos y nombres de ejes para las graficas.</p>
   <form action="{% url 'analyzer_app:run_clockify' %}" method="post" enctype="multipart/form-data">
     {% csrf_token %}
-    {{ clockify_form.as_p }}
+    <p>{{ clockify_form.csv_file.label_tag }}{{ clockify_form.csv_file }}</p>
+    <p>{{ clockify_form.weeks.label_tag }}{{ clockify_form.weeks }}</p>
+    <p>{{ clockify_form.names_file.label_tag }}{{ clockify_form.names_file }}</p>
+    <p>{{ clockify_form.names_yaml.label_tag }}{{ clockify_form.names_yaml }}</p>
+    <p>{{ clockify_form.ideal_hours_per_week.label_tag }}{{ clockify_form.ideal_hours_per_week }}</p>
+    <p>{{ clockify_form.min_hours_per_week.label_tag }}{{ clockify_form.min_hours_per_week }}</p>
+
+    <h3>Personalizacion: Grafica Clockify total</h3>
+    <p>{{ clockify_form.clockify_total_hours_title.label_tag }}{{ clockify_form.clockify_total_hours_title }}</p>
+    <p>{{ clockify_form.clockify_total_hours_xlabel.label_tag }}{{ clockify_form.clockify_total_hours_xlabel }}</p>
+    <p>{{ clockify_form.clockify_total_hours_ylabel.label_tag }}{{ clockify_form.clockify_total_hours_ylabel }}</p>
+
+    <h3>Personalizacion: Grafica Clockify media semanal</h3>
+    <p>{{ clockify_form.clockify_weekly_avg_title.label_tag }}{{ clockify_form.clockify_weekly_avg_title }}</p>
+    <p>{{ clockify_form.clockify_weekly_avg_xlabel.label_tag }}{{ clockify_form.clockify_weekly_avg_xlabel }}</p>
+    <p>{{ clockify_form.clockify_weekly_avg_ylabel.label_tag }}{{ clockify_form.clockify_weekly_avg_ylabel }}</p>
     <button class="btn" type="submit">Ejecutar Clockify</button>
   </form>
 </section>

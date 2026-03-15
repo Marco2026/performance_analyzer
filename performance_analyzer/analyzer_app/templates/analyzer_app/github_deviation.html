@@ -1,0 +1,61 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}GitHub - Desviacion{% endblock %}
+{% block page_title %}GitHub: Desviacion temporal por issue{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>Consulta de desviacion por fecha objetivo</h2>
+  <form method="get" action="{% url 'analyzer_app:github_deviation_page' %}">
+    <h3>Conexion</h3>
+    <p>{{ deviation_base_form.token.label_tag }}{{ deviation_base_form.token }}</p>
+    <p>{{ deviation_base_form.owner.label_tag }}{{ deviation_base_form.owner }}</p>
+    <p>{{ deviation_base_form.repo.label_tag }}{{ deviation_base_form.repo }}</p>
+
+    <h3>Issues y fechas objetivo</h3>
+    {{ deviation_rows_formset.management_form }}
+    {% for row_form in deviation_rows_formset %}
+      <div class="chart-card" style="margin-bottom: 10px;">
+        <p>{{ row_form.issue_id.label_tag }}{{ row_form.issue_id }}</p>
+        <p>{{ row_form.expected_close.label_tag }}{{ row_form.expected_close }}</p>
+      </div>
+    {% endfor %}
+
+    <button class="btn" type="submit">Calcular desviacion</button>
+  </form>
+
+  {% if error_message %}
+    <div class="alert">{{ error_message }}</div>
+  {% endif %}
+</section>
+
+<section class="card" style="margin-top: 16px;">
+  <h2>Resultado de desviaciones</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Issue ID</th>
+        <th>Titulo</th>
+        <th>Fecha cierre real</th>
+        <th>Fecha objetivo</th>
+        <th>Desviacion (dias)</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in result_rows %}
+        <tr>
+          <td>{{ row.issue_id }}</td>
+          <td>{{ row.title }}</td>
+          <td>{{ row.closed_at|default:"-" }}</td>
+          <td>{{ row.expected_close }}</td>
+          <td>{{ row.deviation_days|default:"-" }}</td>
+          <td>{{ row.status }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6">Sin resultados todavia.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -63,7 +63,8 @@
 
     .sidebar.collapsed .brand-title,
     .sidebar.collapsed .nav-text,
-    .sidebar.collapsed .sidebar-hint {
+    .sidebar.collapsed .sidebar-hint,
+    .sidebar.collapsed .subnav {
       opacity: 0;
       pointer-events: none;
       width: 0;
@@ -109,6 +110,74 @@
       background: #fff;
       border-color: #c8d6bf;
       box-shadow: 0 6px 16px var(--shadow);
+    }
+
+    .nav-group {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 6px;
+    }
+
+    .nav-group.active {
+      border-color: #c8d6bf;
+      background: #f8faf6;
+    }
+
+    .nav-group-toggle {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 8px;
+      border-radius: 8px;
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-group-toggle:hover {
+      background: #fff;
+    }
+
+    .caret {
+      margin-left: auto;
+      transition: transform 0.2s ease;
+    }
+
+    .nav-group.open .caret {
+      transform: rotate(180deg);
+    }
+
+    .subnav {
+      display: grid;
+      gap: 4px;
+      margin-left: 22px;
+      border-left: 1px solid #cfdbca;
+      padding-left: 10px;
+      margin-top: 6px;
+    }
+
+    .subnav a {
+      font-size: 0.9rem;
+      padding: 7px 9px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+
+    .subnav a:hover {
+      color: var(--text);
+      background: #fff;
+      border-color: #dbe5d6;
+    }
+
+    .subnav a.active {
+      color: var(--primary-strong);
+      background: #fff;
+      border-color: #c8d6bf;
     }
 
     .sidebar-hint {
@@ -333,7 +402,17 @@
     </div>
     <nav class="sidebar-nav">
       <a href="{% url 'analyzer_app:clockify_page' %}" class="{% if active_nav == 'clockify' %}active{% endif %}"><span>◉</span><span class="nav-text">Clockify</span></a>
-      <a href="{% url 'analyzer_app:github_page' %}" class="{% if active_nav == 'github' %}active{% endif %}"><span>◉</span><span class="nav-text">GitHub</span></a>
+      <div class="nav-group {% if active_nav == 'github' %}active open{% endif %}" id="github-nav-group">
+        <button class="nav-group-toggle" id="github-nav-toggle" type="button">
+          <span>◉</span><span class="nav-text">GitHub</span><span class="caret">▾</span>
+        </button>
+        <div class="subnav" id="github-subnav">
+          <a href="{% url 'analyzer_app:github_time_page' %}" class="{% if active_github_sub == 'time' %}active{% endif %}">Calculos de tiempo</a>
+          <a href="{% url 'analyzer_app:github_story_points_page' %}" class="{% if active_github_sub == 'story_points' %}active{% endif %}">Calculos de story points</a>
+          <a href="{% url 'analyzer_app:github_deviation_page' %}" class="{% if active_github_sub == 'deviation' %}active{% endif %}">Desviacion por fecha objetivo</a>
+          <a href="{% url 'analyzer_app:github_issues_page' %}" class="{% if active_github_sub == 'issues' %}active{% endif %}">Issues activas/filtradas</a>
+        </div>
+      </div>
       <a href="{% url 'analyzer_app:jobs_history' %}" class="{% if active_nav == 'history' %}active{% endif %}"><span>◉</span><span class="nav-text">Historial</span></a>
       <a href="{% url 'analyzer_app:generated_charts' %}" class="{% if active_nav == 'generated' %}active{% endif %}"><span>◉</span><span class="nav-text">Graficas generadas</span></a>
     </nav>
@@ -365,6 +444,24 @@
         sidebar.classList.toggle("collapsed");
         localStorage.setItem(key, sidebar.classList.contains("collapsed") ? "1" : "0");
       });
+
+      var githubGroup = document.getElementById("github-nav-group");
+      var githubToggle = document.getElementById("github-nav-toggle");
+      var githubSubnav = document.getElementById("github-subnav");
+      var githubKey = "github-nav-open";
+      if (githubGroup && githubToggle && githubSubnav) {
+        var isOpen = localStorage.getItem(githubKey);
+        if (isOpen === "0" && !githubGroup.classList.contains("active")) {
+          githubGroup.classList.remove("open");
+          githubSubnav.style.display = "none";
+        }
+        githubToggle.addEventListener("click", function () {
+          githubGroup.classList.toggle("open");
+          var open = githubGroup.classList.contains("open");
+          githubSubnav.style.display = open ? "grid" : "none";
+          localStorage.setItem(githubKey, open ? "1" : "0");
+        });
+      }
     })();
   </script>
 </body>

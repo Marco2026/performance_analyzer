@@ -28,6 +28,14 @@ CHART_REGISTRY = {
         "filename": "avg_duration_per_user.png",
         "service": "github",
     },
+    "github_story_points_assigned_per_user": {
+        "filename": "story_points_assigned_per_user.png",
+        "service": "github",
+    },
+    "github_story_points_completed_per_user": {
+        "filename": "story_points_completed_per_user.png",
+        "service": "github",
+    },
 }
 
 FILENAME_TO_CHART = {
@@ -87,7 +95,7 @@ def _infer_service_from_name(filename: str) -> str:
     lower = filename.lower()
     if lower.startswith("clockify_"):
         return "clockify"
-    if "issues" in lower or "duration" in lower:
+    if "issues" in lower or "duration" in lower or "story_points" in lower:
         return "github"
     return ""
 
@@ -187,6 +195,7 @@ def run_job(job: AnalysisJob, runtime_token: str | None = None) -> AnalysisJob:
                 "names_file": _resolve_optional_path(
                     params.get("clockify_names_file") or params.get("names_file")
                 ),
+                "names_map": params.get("names_map") or {},
                 "thresholds": {
                     "ideal_hours_per_week": params.get("ideal_hours_per_week"),
                     "min_hours_per_week": params.get("min_hours_per_week"),
@@ -208,6 +217,7 @@ def run_job(job: AnalysisJob, runtime_token: str | None = None) -> AnalysisJob:
                 "names_file": _resolve_optional_path(
                     params.get("github_names_file") or params.get("names_file")
                 ),
+                "names_map": params.get("names_map") or {},
             }
             config["github"] = github_cfg
             _run_github(config)

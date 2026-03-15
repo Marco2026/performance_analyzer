@@ -13,28 +13,30 @@ class ClockifyRunForm(forms.Form):
     csv_file = forms.FileField(label="CSV de Clockify")
     weeks = forms.IntegerField(min_value=1, initial=5)
     names_file = forms.CharField(required=False, initial="clockify_names.yaml")
+    names_yaml = forms.FileField(required=False, label="YAML de nombres (opcional)")
     ideal_hours_per_week = forms.FloatField(required=False, min_value=0)
     min_hours_per_week = forms.FloatField(required=False, min_value=0)
 
 
 for _field_name, _field in _chart_customization_fields(
-    "clockify_total_hours", "Clockify total"
+    "clockify_total_hours", "Grafica Clockify total"
 ).items():
     ClockifyRunForm.base_fields[_field_name] = _field
 
 for _field_name, _field in _chart_customization_fields(
-    "clockify_weekly_avg", "Clockify media semanal"
+    "clockify_weekly_avg", "Grafica Clockify media semanal"
 ).items():
     ClockifyRunForm.base_fields[_field_name] = _field
 
 
-class GitHubRunForm(forms.Form):
+class GitHubTimeRunForm(forms.Form):
     token = forms.CharField(widget=forms.PasswordInput(render_value=False))
     owner = forms.CharField()
     repo = forms.CharField()
-    start_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    end_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+    start_date = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    end_date = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     names_file = forms.CharField(required=False, initial="github_names.yaml")
+    names_yaml = forms.FileField(required=False, label="YAML de nombres (opcional)")
 
     def clean(self):
         cleaned = super().clean()
@@ -46,11 +48,45 @@ class GitHubRunForm(forms.Form):
 
 
 for _field_name, _field in _chart_customization_fields(
-    "github_issues_per_user", "GitHub issues"
+    "github_issues_per_user", "Grafica issues por persona"
 ).items():
-    GitHubRunForm.base_fields[_field_name] = _field
+    GitHubTimeRunForm.base_fields[_field_name] = _field
 
 for _field_name, _field in _chart_customization_fields(
-    "github_avg_duration_per_user", "GitHub duracion media"
+    "github_avg_duration_per_user", "Grafica duracion media"
 ).items():
-    GitHubRunForm.base_fields[_field_name] = _field
+    GitHubTimeRunForm.base_fields[_field_name] = _field
+
+
+class GitHubStoryPointsRunForm(GitHubTimeRunForm):
+    pass
+
+
+for _field_name, _field in _chart_customization_fields(
+    "github_story_points_assigned_per_user", "Grafica SP asignados"
+).items():
+    GitHubStoryPointsRunForm.base_fields[_field_name] = _field
+
+for _field_name, _field in _chart_customization_fields(
+    "github_story_points_completed_per_user", "Grafica SP completados"
+).items():
+    GitHubStoryPointsRunForm.base_fields[_field_name] = _field
+
+
+class GitHubIssueViewerForm(forms.Form):
+    token = forms.CharField(widget=forms.PasswordInput(render_value=False))
+    owner = forms.CharField()
+    repo = forms.CharField()
+    opened_from = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    closed_before = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+
+
+class DeviationRowForm(forms.Form):
+    issue_id = forms.IntegerField(min_value=1, label="Issue ID")
+    expected_close = forms.DateField(label="Fecha objetivo", widget=forms.DateInput(attrs={"type": "date"}))
+
+
+class GitHubDeviationBaseForm(forms.Form):
+    token = forms.CharField(widget=forms.PasswordInput(render_value=False))
+    owner = forms.CharField()
+    repo = forms.CharField()

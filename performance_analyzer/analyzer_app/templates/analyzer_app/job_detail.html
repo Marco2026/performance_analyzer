@@ -52,6 +52,7 @@
         {% if image.chart_key %}
           <form method="post" action="{% url 'analyzer_app:update_chart_customization' job.id image.chart_key %}" style="margin-top: 10px;">
             {% csrf_token %}
+            <h3>Personalizacion: {{ image.name }}</h3>
             <p>
               <label>Titulo</label>
               <input type="text" name="title" value="{{ image.customization.title|default:'' }}">

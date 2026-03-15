@@ -108,8 +108,55 @@ def plot_avg_duration_per_user(
     )
 
 
+def plot_story_points_assigned(
+    data: dict[str, float],
+    output_dir: str,
+    title_suffix: str,
+    save: bool,
+    show: bool,
+    labels: dict | None = None,
+) -> str | None:
+    labels = labels or {}
+    title = labels.get("title") or f"Story points asignados por persona{title_suffix}"
+    return _bar_chart(
+        values=data,
+        xlabel=labels.get("xlabel") or "Usuario",
+        ylabel=labels.get("ylabel") or "SP asignados",
+        title=title,
+        filename="story_points_assigned_per_user.png",
+        output_dir=output_dir,
+        color="#c77920",
+        save=save,
+        show=show,
+    )
+
+
+def plot_story_points_completed(
+    data: dict[str, float],
+    output_dir: str,
+    title_suffix: str,
+    save: bool,
+    show: bool,
+    labels: dict | None = None,
+) -> str | None:
+    labels = labels or {}
+    title = labels.get("title") or f"Story points completados por persona{title_suffix}"
+    return _bar_chart(
+        values=data,
+        xlabel=labels.get("xlabel") or "Usuario",
+        ylabel=labels.get("ylabel") or "SP completados",
+        title=title,
+        filename="story_points_completed_per_user.png",
+        output_dir=output_dir,
+        color="#2a7f62",
+        save=save,
+        show=show,
+    )
+
+
 def plot_all(
     summary: dict[str, dict],
+    story_points_summary: dict[str, dict[str, float]] | None,
     output_dir: str,
     title_suffix: str,
     save: bool,
@@ -119,6 +166,13 @@ def plot_all(
     customizations = customizations or {}
     num_issues = {user: values["num_issues"] for user, values in summary.items()}
     avg_duration = {user: values["avg_duration_days"] for user, values in summary.items()}
+    story_points_summary = story_points_summary or {}
+    sp_assigned = {
+        user: values["assigned_story_points"] for user, values in story_points_summary.items()
+    }
+    sp_completed = {
+        user: values["completed_story_points"] for user, values in story_points_summary.items()
+    }
 
     paths = []
     for path in [
@@ -137,6 +191,22 @@ def plot_all(
             save,
             show,
             labels=customizations.get("github_avg_duration_per_user"),
+        ),
+        plot_story_points_assigned(
+            sp_assigned,
+            output_dir,
+            title_suffix,
+            save,
+            show,
+            labels=customizations.get("github_story_points_assigned_per_user"),
+        ),
+        plot_story_points_completed(
+            sp_completed,
+            output_dir,
+            title_suffix,
+            save,
+            show,
+            labels=customizations.get("github_story_points_completed_per_user"),
         ),
     ]:
         if path:

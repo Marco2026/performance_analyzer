@@ -10,6 +10,7 @@ class ClockifyAnalyzer(BaseAnalyzer):
         self._data = loader.load_and_prepare(
             csv_path=cfg["csv_path"],
             names_file=cfg.get("names_file"),
+            names_map=cfg.get("names_map"),
         )
 
     def process(self) -> None:

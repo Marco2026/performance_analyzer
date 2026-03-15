@@ -1,0 +1,48 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}GitHub - Issues activas{% endblock %}
+{% block page_title %}GitHub: Visualizador de issues{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>Consultar issues activas/filtradas</h2>
+  <form method="get" action="{% url 'analyzer_app:github_issues_page' %}">
+    <p>{{ issues_form.token.label_tag }}{{ issues_form.token }}</p>
+    <p>{{ issues_form.owner.label_tag }}{{ issues_form.owner }}</p>
+    <p>{{ issues_form.repo.label_tag }}{{ issues_form.repo }}</p>
+    <p>{{ issues_form.opened_from.label_tag }}{{ issues_form.opened_from }}</p>
+    <p>{{ issues_form.closed_before.label_tag }}{{ issues_form.closed_before }}</p>
+    <button class="btn" type="submit">Consultar issues</button>
+  </form>
+
+  {% if error_message %}
+    <div class="alert">{{ error_message }}</div>
+  {% endif %}
+</section>
+
+<section class="card" style="margin-top: 16px;">
+  <h2>Resultado</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Issue</th>
+        <th>Story points</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>{{ row.issue_id }}</td>
+          <td>{{ row.title }}</td>
+          <td>{{ row.story_points|default:"-" }}</td>
+          <td>{{ row.status }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4">Sin datos todavia. Completa el formulario para consultar.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

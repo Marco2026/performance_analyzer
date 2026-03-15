@@ -2,18 +2,30 @@ from __future__ import annotations
 
 import csv
 from collections import defaultdict
+from datetime import datetime, time, timezone
 from pathlib import Path
 
 import pandas as pd
+import yaml
 from django.conf import settings
+from django.forms import formset_factory
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
 from analyzer_app.logic.clockify import charts as clockify_charts
 from analyzer_app.logic.github import charts as github_charts
+from analyzer_app.logic.github import fetcher as github_fetcher
+from analyzer_app.logic.github import selector as github_selector
 
-from .forms import ClockifyRunForm, GitHubRunForm
+from .forms import (
+    ClockifyRunForm,
+    DeviationRowForm,
+    GitHubDeviationBaseForm,
+    GitHubIssueViewerForm,
+    GitHubStoryPointsRunForm,
+    GitHubTimeRunForm,
+)
 from .models import AnalysisJob, ChartCustomization, SavedChart
 from .services import (
     CHART_REGISTRY,
@@ -23,6 +35,16 @@ from .services import (
     run_job,
     safe_media_path,
 )
+
+
+def _parse_yaml_upload(upload) -> dict[str, str]:
+    if not upload:
+        return {}
+    content = upload.read().decode("utf-8")
+    parsed = yaml.safe_load(content) or {}
+    if not isinstance(parsed, dict):
+        return {}
+    return {str(key): str(value) for key, value in parsed.items()}
 
 
 def _read_csv_preview(relative_path: str, max_rows: int = 25) -> dict:
@@ -56,9 +78,9 @@ def _as_iso_date(value) -> str:
     return str(value)
 
 
-def _extract_form_customizations(cleaned_data: dict) -> dict[str, dict[str, str]]:
+def _extract_form_customizations(cleaned_data: dict, chart_keys: list[str]) -> dict[str, dict[str, str]]:
     customizations: dict[str, dict[str, str]] = {}
-    for chart_key in CHART_REGISTRY:
+    for chart_key in chart_keys:
         labels = {
             "title": cleaned_data.get(f"{chart_key}_title", "") or "",
             "xlabel": cleaned_data.get(f"{chart_key}_xlabel", "") or "",
@@ -110,11 +132,28 @@ def _merge_effective_customization(job: AnalysisJob, chart_key: str) -> dict[str
     }
 
 
-def _build_common_context(active_nav: str) -> dict:
+def _build_common_context(active_nav: str, active_github_sub: str = "") -> dict:
     return {
         "active_nav": active_nav,
+        "active_github_sub": active_github_sub,
         "saved_chart_count": SavedChart.objects.count(),
     }
+
+
+def _github_recent_jobs(chart_keys: set[str]) -> list[dict]:
+    jobs = AnalysisJob.objects.filter(analysis_type=AnalysisJob.TYPE_GITHUB)[:10]
+    gallery_ids = set(SavedChart.objects.values_list("job_id", "filename"))
+    recent = []
+    for job in jobs:
+        images = []
+        for image in _job_images(job):
+            if image.get("chart_key") not in chart_keys:
+                continue
+            image["saved"] = (job.pk, image["name"]) in gallery_ids
+            images.append(image)
+        if images:
+            recent.append({"job": job, "images": images})
+    return recent
 
 
 def index(request):
@@ -142,23 +181,124 @@ def clockify_page(request):
 
 
 @require_GET
-def github_page(request):
-    jobs = AnalysisJob.objects.filter(analysis_type=AnalysisJob.TYPE_GITHUB)[:10]
-    gallery_ids = set(SavedChart.objects.values_list("job_id", "filename"))
-    recent = []
-    for job in jobs:
-        images = []
-        for image in _job_images(job):
-            image["saved"] = (job.pk, image["name"]) in gallery_ids
-            images.append(image)
-        recent.append({"job": job, "images": images})
+def github_time_page(request):
+    context = {
+        **_build_common_context("github", "time"),
+        "github_form": GitHubTimeRunForm(),
+        "recent_jobs": _github_recent_jobs({"github_issues_per_user", "github_avg_duration_per_user"}),
+    }
+    return render(request, "analyzer_app/github_time.html", context)
+
+
+@require_GET
+def github_story_points_page(request):
+    context = {
+        **_build_common_context("github", "story_points"),
+        "story_form": GitHubStoryPointsRunForm(),
+        "recent_jobs": _github_recent_jobs(
+            {"github_story_points_assigned_per_user", "github_story_points_completed_per_user"}
+        ),
+    }
+    return render(request, "analyzer_app/github_story_points.html", context)
+
+
+@require_GET
+def github_issues_page(request):
+    form = GitHubIssueViewerForm(request.GET or None)
+    rows: list[dict] = []
+    error_message = ""
+
+    if form.is_valid() and request.GET:
+        try:
+            all_issues = github_fetcher.fetch_all_issues(
+                token=form.cleaned_data["token"],
+                owner=form.cleaned_data["owner"],
+                repo=form.cleaned_data["repo"],
+                start_date=None,
+                end_date=None,
+            )
+            opened_from = form.cleaned_data.get("opened_from")
+            opened_from_dt = (
+                datetime.combine(opened_from, time.min).replace(tzinfo=timezone.utc)
+                if opened_from
+                else None
+            )
+            closed_before = form.cleaned_data.get("closed_before")
+            closed_before_dt = (
+                datetime.combine(closed_before, time.max).replace(tzinfo=timezone.utc)
+                if closed_before
+                else None
+            )
+            filtered = github_selector.filter_issues_for_viewer(all_issues, opened_from_dt, closed_before_dt)
+            rows = [
+                {
+                    "issue_id": issue["number"],
+                    "title": issue["title"],
+                    "story_points": issue.get("story_points"),
+                    "status": issue["status"],
+                }
+                for issue in sorted(filtered, key=lambda value: value["number"])
+            ]
+        except Exception as exc:
+            error_message = str(exc)
 
     context = {
-        **_build_common_context("github"),
-        "github_form": GitHubRunForm(),
-        "recent_jobs": recent,
+        **_build_common_context("github", "issues"),
+        "issues_form": form,
+        "rows": rows,
+        "error_message": error_message,
     }
-    return render(request, "analyzer_app/github.html", context)
+    return render(request, "analyzer_app/github_issues.html", context)
+
+
+@require_GET
+def github_deviation_page(request):
+    RowFormSet = formset_factory(DeviationRowForm, extra=3, min_num=1, validate_min=False)
+    base_form = GitHubDeviationBaseForm(request.GET or None, prefix="base")
+    rows_formset = RowFormSet(request.GET or None, prefix="rows")
+
+    result_rows: list[dict] = []
+    error_message = ""
+    has_query = bool(request.GET)
+
+    if has_query and base_form.is_valid() and rows_formset.is_valid():
+        try:
+            targets: list[tuple[int, datetime]] = []
+            for row in rows_formset.cleaned_data:
+                if not row:
+                    continue
+                issue_id = row.get("issue_id")
+                expected_close = row.get("expected_close")
+                if not issue_id or not expected_close:
+                    continue
+                targets.append(
+                    (
+                        int(issue_id),
+                        datetime.combine(expected_close, time.max).replace(tzinfo=timezone.utc),
+                    )
+                )
+
+            issues_by_id = {
+                issue_id: github_fetcher.fetch_issue_by_id(
+                    token=base_form.cleaned_data["token"],
+                    owner=base_form.cleaned_data["owner"],
+                    repo=base_form.cleaned_data["repo"],
+                    issue_id=issue_id,
+                )
+                for issue_id, _ in targets
+            }
+            result_rows = github_selector.deviation_rows(issues_by_id, targets)
+        except Exception as exc:
+            error_message = str(exc)
+
+    context = {
+        **_build_common_context("github", "deviation"),
+        "deviation_base_form": base_form,
+        "deviation_rows_formset": rows_formset,
+        "result_rows": result_rows,
+        "error_message": error_message,
+    }
+    return render(request, "analyzer_app/github_deviation.html", context)
 
 
 @require_POST
@@ -179,9 +319,13 @@ def run_clockify(request):
     params = {
         "weeks": form.cleaned_data["weeks"],
         "names_file": form.cleaned_data.get("names_file", ""),
+        "names_map": _parse_yaml_upload(form.cleaned_data.get("names_yaml")),
         "ideal_hours_per_week": form.cleaned_data.get("ideal_hours_per_week"),
         "min_hours_per_week": form.cleaned_data.get("min_hours_per_week"),
-        "chart_customizations": _extract_form_customizations(form.cleaned_data),
+        "chart_customizations": _extract_form_customizations(
+            form.cleaned_data,
+            ["clockify_total_hours", "clockify_weekly_avg"],
+        ),
     }
 
     job = AnalysisJob.objects.create(
@@ -193,20 +337,30 @@ def run_clockify(request):
     return redirect("analyzer_app:job_detail", job_id=job.pk)
 
 
-@require_POST
-def run_github(request):
-    form = GitHubRunForm(request.POST)
+def _run_github_common(request, form, source: str):
     if not form.is_valid():
+        template = "analyzer_app/github_time.html" if source == "time" else "analyzer_app/github_story_points.html"
+        context_key = "github_form" if source == "time" else "story_form"
+        chart_keys = (
+            {"github_issues_per_user", "github_avg_duration_per_user"}
+            if source == "time"
+            else {"github_story_points_assigned_per_user", "github_story_points_completed_per_user"}
+        )
         return render(
             request,
-            "analyzer_app/github.html",
+            template,
             {
-                **_build_common_context("github"),
-                "github_form": form,
-                "recent_jobs": [],
+                **_build_common_context("github", source if source != "story" else "story_points"),
+                context_key: form,
+                "recent_jobs": _github_recent_jobs(chart_keys),
             },
             status=400,
         )
+
+    if source == "time":
+        chart_keys = ["github_issues_per_user", "github_avg_duration_per_user"]
+    else:
+        chart_keys = ["github_story_points_assigned_per_user", "github_story_points_completed_per_user"]
 
     params = {
         "owner": form.cleaned_data["owner"],
@@ -214,7 +368,8 @@ def run_github(request):
         "start_date": _as_iso_date(form.cleaned_data["start_date"]),
         "end_date": _as_iso_date(form.cleaned_data["end_date"]),
         "names_file": form.cleaned_data.get("names_file", ""),
-        "chart_customizations": _extract_form_customizations(form.cleaned_data),
+        "names_map": _parse_yaml_upload(form.cleaned_data.get("names_yaml")),
+        "chart_customizations": _extract_form_customizations(form.cleaned_data, chart_keys),
     }
 
     job = AnalysisJob.objects.create(
@@ -223,6 +378,18 @@ def run_github(request):
     )
     run_job(job, runtime_token=form.cleaned_data["token"])
     return redirect("analyzer_app:job_detail", job_id=job.pk)
+
+
+@require_POST
+def run_github_time(request):
+    form = GitHubTimeRunForm(request.POST, request.FILES)
+    return _run_github_common(request, form, "time")
+
+
+@require_POST
+def run_github_story_points(request):
+    form = GitHubStoryPointsRunForm(request.POST, request.FILES)
+    return _run_github_common(request, form, "story_points")
 
 
 @require_GET
@@ -358,14 +525,6 @@ def download_saved_charts(request):
 
 
 def _regenerate_clockify_chart(job: AnalysisJob, chart_key: str, labels: dict[str, str]) -> None:
-    file_map = {
-        "clockify_total_hours": "clockify_total_hours.png",
-        "clockify_weekly_avg": "clockify_weekly_avg.png",
-    }
-    filename = file_map.get(chart_key)
-    if not filename:
-        raise ValueError("Grafica de Clockify no soportada")
-
     output_subdir = job.output_subdir
     if not output_subdir:
         raise ValueError("Job sin directorio de salida")
@@ -396,19 +555,20 @@ def _regenerate_clockify_chart(job: AnalysisJob, chart_key: str, labels: dict[st
         )
         return
 
-    thresholds = {
-        "ideal": ideal_pw,
-        "min": min_pw,
-    }
-    clockify_charts.plot_weekly_avg(
-        df=df,
-        weeks=weeks,
-        thresholds=thresholds,
-        output_dir=output_dir,
-        save=True,
-        show=False,
-        labels=labels,
-    )
+    if chart_key == "clockify_weekly_avg":
+        thresholds = {"ideal": ideal_pw, "min": min_pw}
+        clockify_charts.plot_weekly_avg(
+            df=df,
+            weeks=weeks,
+            thresholds=thresholds,
+            output_dir=output_dir,
+            save=True,
+            show=False,
+            labels=labels,
+        )
+        return
+
+    raise ValueError("Grafica de Clockify no soportada")
 
 
 def _regenerate_github_chart(job: AnalysisJob, chart_key: str, labels: dict[str, str]) -> None:
@@ -416,32 +576,40 @@ def _regenerate_github_chart(job: AnalysisJob, chart_key: str, labels: dict[str,
     if not output_subdir:
         raise ValueError("Job sin directorio de salida")
 
-    summary_path = safe_media_path(f"{output_subdir}/issues_summary_per_user.csv")
-    if not summary_path.exists():
-        raise ValueError("No existe dataset de GitHub para regenerar")
-
-    summary_df = pd.read_csv(summary_path)
-    summary = {}
-    for _, row in summary_df.iterrows():
-        summary[str(row["user"])] = {
-            "num_issues": int(row["num_issues"]),
-            "avg_duration_days": float(row["avg_duration_days"]),
-            "total_duration_days": float(row["total_duration_days"]),
-        }
-
-    if not summary:
-        raise ValueError("No hay datos para regenerar")
-
+    output_dir = str((Path(settings.MEDIA_ROOT) / output_subdir).resolve())
     params = job.parameters or {}
     start = params.get("start_date", "")
     end = params.get("end_date", "")
     suffix = f" [{start} -> {end}]" if (start or end) else ""
-    output_dir = str((Path(settings.MEDIA_ROOT) / output_subdir).resolve())
 
-    if chart_key == "github_issues_per_user":
-        num_issues = {user: values["num_issues"] for user, values in summary.items()}
-        github_charts.plot_issues_per_user(
-            data=num_issues,
+    if chart_key in {"github_issues_per_user", "github_avg_duration_per_user"}:
+        summary_path = safe_media_path(f"{output_subdir}/issues_summary_per_user.csv")
+        if not summary_path.exists():
+            raise ValueError("No existe dataset de GitHub para regenerar")
+
+        summary_df = pd.read_csv(summary_path)
+        summary = {
+            str(row["user"]): {
+                "num_issues": int(row["num_issues"]),
+                "avg_duration_days": float(row["avg_duration_days"]),
+                "total_duration_days": float(row["total_duration_days"]),
+            }
+            for _, row in summary_df.iterrows()
+        }
+
+        if chart_key == "github_issues_per_user":
+            github_charts.plot_issues_per_user(
+                data={user: values["num_issues"] for user, values in summary.items()},
+                output_dir=output_dir,
+                title_suffix=suffix,
+                save=True,
+                show=False,
+                labels=labels,
+            )
+            return
+
+        github_charts.plot_avg_duration_per_user(
+            data={user: values["avg_duration_days"] for user, values in summary.items()},
             output_dir=output_dir,
             title_suffix=suffix,
             save=True,
@@ -450,10 +618,33 @@ def _regenerate_github_chart(job: AnalysisJob, chart_key: str, labels: dict[str,
         )
         return
 
-    if chart_key == "github_avg_duration_per_user":
-        avg_duration = {user: values["avg_duration_days"] for user, values in summary.items()}
-        github_charts.plot_avg_duration_per_user(
-            data=avg_duration,
+    if chart_key in {"github_story_points_assigned_per_user", "github_story_points_completed_per_user"}:
+        summary_path = safe_media_path(f"{output_subdir}/issues_story_points_summary_per_user.csv")
+        if not summary_path.exists():
+            raise ValueError("No existe dataset de story points para regenerar")
+
+        summary_df = pd.read_csv(summary_path)
+        summary = {
+            str(row["user"]): {
+                "assigned_story_points": float(row["assigned_story_points"]),
+                "completed_story_points": float(row["completed_story_points"]),
+            }
+            for _, row in summary_df.iterrows()
+        }
+
+        if chart_key == "github_story_points_assigned_per_user":
+            github_charts.plot_story_points_assigned(
+                data={user: values["assigned_story_points"] for user, values in summary.items()},
+                output_dir=output_dir,
+                title_suffix=suffix,
+                save=True,
+                show=False,
+                labels=labels,
+            )
+            return
+
+        github_charts.plot_story_points_completed(
+            data={user: values["completed_story_points"] for user, values in summary.items()},
             output_dir=output_dir,
             title_suffix=suffix,
             save=True,
