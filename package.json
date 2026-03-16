@@ -1,0 +1,27 @@
+{
+  "name": "performance_analyzer",
+  "version": "1.0.0",
+  "description": "Herramienta web para analizar actividad de equipo con dos fuentes: - Clockify: horas trabajadas por miembro desde CSV. - GitHub Issues: métricas de tiempo, story points, visualización de issues y desviación temporal por issue.",
+  "main": "index.js",
+  "scripts": {
+    "tailwind:build": "tailwindcss -i ./performance_analyzer/analyzer_app/static/css/input.css -o ./performance_analyzer/analyzer_app/static/css/output.css --minify",
+    "tailwind:watch": "tailwindcss -i ./performance_analyzer/analyzer_app/static/css/input.css -o ./performance_analyzer/analyzer_app/static/css/output.css --watch",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Marco2026/performance_analyzer.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Marco2026/performance_analyzer/issues"
+  },
+  "homepage": "https://github.com/Marco2026/performance_analyzer#readme",
+  "devDependencies": {
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.17"
+  }
+}

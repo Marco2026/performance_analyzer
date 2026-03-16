@@ -7,3 +7,5 @@ __pycache__/*
 performance_analyzer/db.sqlite3
 performance_analyzer/media/
 performance_analyzer/staticfiles/
+node_modules/
+npm-debug.log*

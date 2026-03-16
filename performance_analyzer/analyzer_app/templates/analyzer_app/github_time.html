@@ -6,40 +6,45 @@
 {% block content %}
 <section class="card">
   <h2>Nuevo analisis de GitHub (Tiempo)</h2>
-  <form action="{% url 'analyzer_app:run_github_time' %}" method="post" enctype="multipart/form-data">
+  <form class="form-stack" action="{% url 'analyzer_app:run_github_time' %}" method="post" enctype="multipart/form-data">
     {% csrf_token %}
     <p>{{ github_form.token.label_tag }}{{ github_form.token }}</p>
     <p>{{ github_form.owner.label_tag }}{{ github_form.owner }}</p>
     <p>{{ github_form.repo.label_tag }}{{ github_form.repo }}</p>
     <p>{{ github_form.start_date.label_tag }}{{ github_form.start_date }}</p>
     <p>{{ github_form.end_date.label_tag }}{{ github_form.end_date }}</p>
-    <p>{{ github_form.names_file.label_tag }}{{ github_form.names_file }}</p>
     <p>{{ github_form.names_yaml.label_tag }}{{ github_form.names_yaml }}</p>
 
     <h3>Personalizacion: Grafica issues por persona</h3>
-    <p>{{ github_form.github_issues_per_user_title.label_tag }}{{ github_form.github_issues_per_user_title }}</p>
-    <p>{{ github_form.github_issues_per_user_xlabel.label_tag }}{{ github_form.github_issues_per_user_xlabel }}</p>
-    <p>{{ github_form.github_issues_per_user_ylabel.label_tag }}{{ github_form.github_issues_per_user_ylabel }}</p>
+    <div class="chart-card mb-2.5">
+      <p>{{ github_form.github_issues_per_user_title.label_tag }}{{ github_form.github_issues_per_user_title }}</p>
+      <p>{{ github_form.github_issues_per_user_xlabel.label_tag }}{{ github_form.github_issues_per_user_xlabel }}</p>
+      <p>{{ github_form.github_issues_per_user_ylabel.label_tag }}{{ github_form.github_issues_per_user_ylabel }}</p>
+    </div>
 
     <h3>Personalizacion: Grafica duracion media</h3>
-    <p>{{ github_form.github_avg_duration_per_user_title.label_tag }}{{ github_form.github_avg_duration_per_user_title }}</p>
-    <p>{{ github_form.github_avg_duration_per_user_xlabel.label_tag }}{{ github_form.github_avg_duration_per_user_xlabel }}</p>
-    <p>{{ github_form.github_avg_duration_per_user_ylabel.label_tag }}{{ github_form.github_avg_duration_per_user_ylabel }}</p>
+    <div class="chart-card mb-2.5">
+      <p>{{ github_form.github_avg_duration_per_user_title.label_tag }}{{ github_form.github_avg_duration_per_user_title }}</p>
+      <p>{{ github_form.github_avg_duration_per_user_xlabel.label_tag }}{{ github_form.github_avg_duration_per_user_xlabel }}</p>
+      <p>{{ github_form.github_avg_duration_per_user_ylabel.label_tag }}{{ github_form.github_avg_duration_per_user_ylabel }}</p>
+    </div>
 
-    <button class="btn" type="submit">Ejecutar analisis de tiempo</button>
+    <div class="form-actions">
+      <button class="btn" type="submit">Ejecutar analisis de tiempo</button>
+    </div>
   </form>
 </section>
 
-<section class="card" style="margin-top: 16px;">
+<section class="card mt-4">
   <h2>Graficas recientes de tiempo</h2>
   {% for item in recent_jobs %}
-    <div style="margin-bottom: 16px;">
+    <div class="mb-4">
       <p class="meta">Job #{{ item.job.id }} - <span class="badge {{ item.job.status }}">{{ item.job.status }}</span> - {{ item.job.created_at }}</p>
       <div class="chart-grid">
         {% for image in item.images %}
           <article class="chart-card">
             <strong>{{ image.name }}</strong>
-            <img src="{{ MEDIA_URL }}{{ image.relative_path }}" alt="{{ image.name }}">
+            <img src="{{ MEDIA_URL }}{{ image.relative_path }}" alt="{{ image.name }}" loading="lazy">
             <div class="actions">
               {% if image.saved %}
                 <a class="btn btn-secondary" href="{% url 'analyzer_app:generated_charts' %}">Ya guardada</a>
@@ -50,6 +55,7 @@
                   <button class="btn" type="submit">Anadir a graficas generadas</button>
                 </form>
               {% endif %}
+              <a class="btn btn-secondary" href="{{ MEDIA_URL }}{{ image.relative_path }}" target="_blank" rel="noreferrer">Previsualizar</a>
               <a class="btn btn-secondary" href="{% url 'analyzer_app:download_chart' item.job.id image.name %}">Descargar</a>
             </div>
           </article>
@@ -57,7 +63,7 @@
       </div>
     </div>
   {% empty %}
-    <p class="meta">Aun no hay graficas de tiempo generadas.</p>
+    <p class="empty-state">Aun no hay graficas de tiempo generadas.</p>
   {% endfor %}
 </section>
 {% endblock %}

@@ -103,3 +103,31 @@ class ChartCustomization(models.Model):
 
     def __str__(self) -> str:
         return f"Customization {self.chart_key} (job {self.job_id})"
+
+
+class GitHubIssueSearchState(models.Model):
+    FILTER_ALL = "all"
+    FILTER_OPEN = "open"
+    FILTER_CLOSED = "closed"
+    FILTER_CHOICES = [
+        (FILTER_ALL, "Todas"),
+        (FILTER_OPEN, "Open"),
+        (FILTER_CLOSED, "Closed"),
+    ]
+
+    owner = models.CharField(max_length=255)
+    repo = models.CharField(max_length=255)
+    opened_from = models.DateField(null=True, blank=True)
+    closed_before = models.DateField(null=True, blank=True)
+    status_filter = models.CharField(max_length=10, choices=FILTER_CHOICES, default=FILTER_ALL)
+    rows = models.JSONField(default=list, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["owner", "repo"], name="uniq_issue_state_owner_repo"),
+        ]
+
+    def __str__(self) -> str:
+        return f"Issue state {self.owner}/{self.repo}"

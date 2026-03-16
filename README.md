@@ -12,6 +12,22 @@ Genera PNG y CSV por ejecución, con galería de gráficas guardadas y descargas
 pip install -r requirements.txt
 ```
 
+Para estilos frontend (Tailwind CSS), también necesitas Node.js 18+ y npm.
+
+```bash
+npm install
+```
+
+Comandos de estilos:
+
+```bash
+# Build minificado para desarrollo/entrega
+npm run tailwind:build
+
+# Modo watch mientras editas plantillas o input.css
+npm run tailwind:watch
+```
+
 ## Uso web (Django)
 
 ### 1) Inicializar base de datos
@@ -26,6 +42,12 @@ python3 manage.py migrate
 ```bash
 cd performance_analyzer
 python3 manage.py runserver
+```
+
+Si estás tocando estilos, ejecuta en otra terminal:
+
+```bash
+npm run tailwind:watch
 ```
 
 ### 3) Abrir interfaz

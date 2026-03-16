@@ -12,8 +12,7 @@ def _chart_customization_fields(prefix: str, label: str) -> dict[str, forms.Fiel
 class ClockifyRunForm(forms.Form):
     csv_file = forms.FileField(label="CSV de Clockify")
     weeks = forms.IntegerField(min_value=1, initial=5)
-    names_file = forms.CharField(required=False, initial="clockify_names.yaml")
-    names_yaml = forms.FileField(required=False, label="YAML de nombres (opcional)")
+    names_yaml = forms.FileField(required=True, label="YAML de nombres")
     ideal_hours_per_week = forms.FloatField(required=False, min_value=0)
     min_hours_per_week = forms.FloatField(required=False, min_value=0)
 
@@ -35,8 +34,7 @@ class GitHubTimeRunForm(forms.Form):
     repo = forms.CharField()
     start_date = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     end_date = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
-    names_file = forms.CharField(required=False, initial="github_names.yaml")
-    names_yaml = forms.FileField(required=False, label="YAML de nombres (opcional)")
+    names_yaml = forms.FileField(required=True, label="YAML de nombres")
 
     def clean(self):
         cleaned = super().clean()
@@ -79,6 +77,16 @@ class GitHubIssueViewerForm(forms.Form):
     repo = forms.CharField()
     opened_from = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     closed_before = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    status_filter = forms.ChoiceField(
+        required=False,
+        initial="all",
+        choices=[
+            ("all", "Todas"),
+            ("open", "Open"),
+            ("closed", "Closed"),
+        ],
+        label="Estado",
+    )
 
 
 class DeviationRowForm(forms.Form):

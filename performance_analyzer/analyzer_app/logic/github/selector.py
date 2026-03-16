@@ -57,12 +57,22 @@ def filter_issues_for_viewer(
     issues: list[dict],
     opened_from: datetime | None,
     closed_before: datetime | None,
+    status_filter: str = "all",
 ) -> list[dict]:
     filtered: list[dict] = []
     for issue in issues:
-        if issue.get("status") == "open":
-            if opened_from and issue["created_at"] < opened_from:
-                continue
+        status = issue.get("status")
+
+        if opened_from and issue["created_at"] < opened_from:
+            continue
+
+        if status_filter == "open" and status != "open":
+            continue
+
+        if status_filter == "closed" and status != "closed":
+            continue
+
+        if status == "open":
             filtered.append(issue)
             continue
 

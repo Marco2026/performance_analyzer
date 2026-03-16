@@ -18,7 +18,7 @@
   {% endif %}
 </section>
 
-<section class="card" style="margin-top: 16px;">
+<section class="card mt-4">
   <h2>Archivos generados</h2>
   <ul>
     {% for file in files %}
@@ -30,7 +30,7 @@
 </section>
 
 {% if images %}
-<section class="card" style="margin-top: 16px;">
+<section class="card mt-4">
   <h2>Gráficas</h2>
   <div class="chart-grid">
     {% for image in images %}
@@ -46,11 +46,12 @@
               <button class="btn" type="submit">Anadir a graficas generadas</button>
             </form>
           {% endif %}
+          <a class="btn btn-secondary" href="{{ MEDIA_URL }}{{ image.relative_path }}" target="_blank" rel="noreferrer">Previsualizar</a>
           <a class="btn btn-secondary" href="{% url 'analyzer_app:download_chart' job.id image.name %}">Descargar</a>
         </div>
 
         {% if image.chart_key %}
-          <form method="post" action="{% url 'analyzer_app:update_chart_customization' job.id image.chart_key %}" style="margin-top: 10px;">
+          <form method="post" action="{% url 'analyzer_app:update_chart_customization' job.id image.chart_key %}" class="mt-2.5">
             {% csrf_token %}
             <h3>Personalizacion: {{ image.name }}</h3>
             <p>
@@ -75,13 +76,14 @@
 {% endif %}
 
 {% if csv_previews %}
-<section class="card" style="margin-top: 16px;">
+<section class="card mt-4">
   <h2>Previsualización de CSV</h2>
   {% for csv_item in csv_previews %}
     <h3>{{ csv_item.name }}</h3>
     {% if csv_item.preview.error %}
       <p>{{ csv_item.preview.error }}</p>
     {% else %}
+      <div class="table-wrap">
       <table>
         <thead>
           <tr>
@@ -100,6 +102,7 @@
           {% endfor %}
         </tbody>
       </table>
+      </div>
     {% endif %}
   {% endfor %}
 </section>

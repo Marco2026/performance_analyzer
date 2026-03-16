@@ -6,13 +6,16 @@
 {% block content %}
 <section class="card">
   <h2>Consultar issues activas/filtradas</h2>
-  <form method="get" action="{% url 'analyzer_app:github_issues_page' %}">
+  <form class="form-stack" method="get" action="{% url 'analyzer_app:github_issues_page' %}">
     <p>{{ issues_form.token.label_tag }}{{ issues_form.token }}</p>
     <p>{{ issues_form.owner.label_tag }}{{ issues_form.owner }}</p>
     <p>{{ issues_form.repo.label_tag }}{{ issues_form.repo }}</p>
+    <p>{{ issues_form.status_filter.label_tag }}{{ issues_form.status_filter }}</p>
     <p>{{ issues_form.opened_from.label_tag }}{{ issues_form.opened_from }}</p>
     <p>{{ issues_form.closed_before.label_tag }}{{ issues_form.closed_before }}</p>
-    <button class="btn" type="submit">Consultar issues</button>
+    <div class="form-actions">
+      <button class="btn" type="submit">Consultar issues</button>
+    </div>
   </form>
 
   {% if error_message %}
@@ -20,29 +23,36 @@
   {% endif %}
 </section>
 
-<section class="card" style="margin-top: 16px;">
+<section class="card mt-4">
   <h2>Resultado</h2>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr>
         <th>ID</th>
         <th>Issue</th>
+        <th>Abierta</th>
+        <th>Cerrada</th>
         <th>Story points</th>
         <th>Estado</th>
       </tr>
     </thead>
     <tbody>
       {% for row in rows %}
-        <tr>
+        <tr class="{% if row.status == 'open' %}issue-row-open{% elif row.status == 'closed' %}issue-row-closed{% endif %}">
           <td>{{ row.issue_id }}</td>
           <td>{{ row.title }}</td>
+          <td>{{ row.opened_at }}</td>
+
+          <td>{{ row.closed_at|default:"-" }}</td>
           <td>{{ row.story_points|default:"-" }}</td>
-          <td>{{ row.status }}</td>
+          <td><span class="badge {% if row.status == 'open' %}open{% elif row.status == 'closed' %}closed{% endif %}">{{ row.status }}</span></td>
         </tr>
       {% empty %}
-        <tr><td colspan="4">Sin datos todavia. Completa el formulario para consultar.</td></tr>
+        <tr><td colspan="6">Sin datos todavia. Completa el formulario para consultar.</td></tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
 </section>
 {% endblock %}

@@ -6,7 +6,7 @@
 {% block content %}
 <section class="card">
   <h2>Consulta de desviacion por fecha objetivo</h2>
-  <form method="get" action="{% url 'analyzer_app:github_deviation_page' %}">
+  <form class="form-stack" method="get" action="{% url 'analyzer_app:github_deviation_page' %}">
     <h3>Conexion</h3>
     <p>{{ deviation_base_form.token.label_tag }}{{ deviation_base_form.token }}</p>
     <p>{{ deviation_base_form.owner.label_tag }}{{ deviation_base_form.owner }}</p>
@@ -14,14 +14,19 @@
 
     <h3>Issues y fechas objetivo</h3>
     {{ deviation_rows_formset.management_form }}
-    {% for row_form in deviation_rows_formset %}
-      <div class="chart-card" style="margin-bottom: 10px;">
-        <p>{{ row_form.issue_id.label_tag }}{{ row_form.issue_id }}</p>
-        <p>{{ row_form.expected_close.label_tag }}{{ row_form.expected_close }}</p>
-      </div>
-    {% endfor %}
+    <div id="deviation-rows-container">
+      {% for row_form in deviation_rows_formset %}
+        <div class="chart-card mb-2.5">
+          <p>{{ row_form.issue_id.label_tag }}{{ row_form.issue_id }}</p>
+          <p>{{ row_form.expected_close.label_tag }}{{ row_form.expected_close }}</p>
+        </div>
+      {% endfor %}
+    </div>
+    <button class="btn btn-secondary" id="add-deviation-row" type="button">+ Anadir issue</button>
 
-    <button class="btn" type="submit">Calcular desviacion</button>
+    <div class="form-actions">
+      <button class="btn" type="submit">Calcular desviacion</button>
+    </div>
   </form>
 
   {% if error_message %}
@@ -29,8 +34,9 @@
   {% endif %}
 </section>
 
-<section class="card" style="margin-top: 16px;">
+<section class="card mt-4">
   <h2>Resultado de desviaciones</h2>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr>
@@ -53,9 +59,34 @@
           <td>{{ row.status }}</td>
         </tr>
       {% empty %}
-        <tr><td colspan="6">Sin resultados todavia.</td></tr>
+        <tr><td colspan="6" class="meta">Sin resultados todavia.</td></tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
 </section>
+
+<template id="deviation-row-template">
+  <div class="chart-card mb-2.5">
+    <p>{{ deviation_rows_formset.empty_form.issue_id.label_tag }}{{ deviation_rows_formset.empty_form.issue_id }}</p>
+    <p>{{ deviation_rows_formset.empty_form.expected_close.label_tag }}{{ deviation_rows_formset.empty_form.expected_close }}</p>
+  </div>
+</template>
+
+<script>
+  (function () {
+    var addButton = document.getElementById("add-deviation-row");
+    var container = document.getElementById("deviation-rows-container");
+    var template = document.getElementById("deviation-row-template");
+    var totalForms = document.getElementById("id_rows-TOTAL_FORMS");
+    if (!addButton || !container || !template || !totalForms) return;
+
+    addButton.addEventListener("click", function () {
+      var index = parseInt(totalForms.value, 10);
+      var html = template.innerHTML.replaceAll("__prefix__", String(index));
+      container.insertAdjacentHTML("beforeend", html);
+      totalForms.value = String(index + 1);
+    });
+  })();
+</script>
 {% endblock %}

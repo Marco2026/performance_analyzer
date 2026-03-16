@@ -27,6 +27,7 @@ from .forms import (
     GitHubTimeRunForm,
 )
 from .models import AnalysisJob, ChartCustomization, SavedChart
+from .models import GitHubIssueSearchState
 from .services import (
     CHART_REGISTRY,
     FILENAME_TO_CHART,
@@ -204,7 +205,22 @@ def github_story_points_page(request):
 
 @require_GET
 def github_issues_page(request):
-    form = GitHubIssueViewerForm(request.GET or None)
+    latest_state = GitHubIssueSearchState.objects.first()
+    if request.GET:
+        form = GitHubIssueViewerForm(request.GET)
+    elif latest_state:
+        form = GitHubIssueViewerForm(
+            initial={
+                "owner": latest_state.owner,
+                "repo": latest_state.repo,
+                "opened_from": latest_state.opened_from,
+                "closed_before": latest_state.closed_before,
+                "status_filter": latest_state.status_filter,
+            }
+        )
+    else:
+        form = GitHubIssueViewerForm()
+
     rows: list[dict] = []
     error_message = ""
 
@@ -229,18 +245,40 @@ def github_issues_page(request):
                 if closed_before
                 else None
             )
-            filtered = github_selector.filter_issues_for_viewer(all_issues, opened_from_dt, closed_before_dt)
+            status_filter = form.cleaned_data.get("status_filter") or "all"
+            filtered = github_selector.filter_issues_for_viewer(
+                all_issues,
+                opened_from_dt,
+                closed_before_dt,
+                status_filter,
+            )
+            filtered = sorted(filtered, key=lambda value: value["created_at"], reverse=True)
             rows = [
                 {
                     "issue_id": issue["number"],
                     "title": issue["title"],
                     "story_points": issue.get("story_points"),
                     "status": issue["status"],
+                    "opened_at": issue["created_at"].date().isoformat(),
+                    "closed_at": issue["closed_at"].date().isoformat() if issue.get("closed_at") else "",
                 }
-                for issue in sorted(filtered, key=lambda value: value["number"])
+                for issue in filtered
             ]
+
+            GitHubIssueSearchState.objects.update_or_create(
+                owner=form.cleaned_data["owner"],
+                repo=form.cleaned_data["repo"],
+                defaults={
+                    "opened_from": opened_from,
+                    "closed_before": closed_before,
+                    "status_filter": status_filter,
+                    "rows": rows,
+                },
+            )
         except Exception as exc:
             error_message = str(exc)
+    elif not request.GET and latest_state:
+        rows = latest_state.rows or []
 
     context = {
         **_build_common_context("github", "issues"),
@@ -253,7 +291,7 @@ def github_issues_page(request):
 
 @require_GET
 def github_deviation_page(request):
-    RowFormSet = formset_factory(DeviationRowForm, extra=3, min_num=1, validate_min=False)
+    RowFormSet = formset_factory(DeviationRowForm, extra=1, min_num=1, validate_min=False)
     base_form = GitHubDeviationBaseForm(request.GET or None, prefix="base")
     rows_formset = RowFormSet(request.GET or None, prefix="rows")
 
@@ -318,7 +356,6 @@ def run_clockify(request):
 
     params = {
         "weeks": form.cleaned_data["weeks"],
-        "names_file": form.cleaned_data.get("names_file", ""),
         "names_map": _parse_yaml_upload(form.cleaned_data.get("names_yaml")),
         "ideal_hours_per_week": form.cleaned_data.get("ideal_hours_per_week"),
         "min_hours_per_week": form.cleaned_data.get("min_hours_per_week"),
@@ -367,7 +404,6 @@ def _run_github_common(request, form, source: str):
         "repo": form.cleaned_data["repo"],
         "start_date": _as_iso_date(form.cleaned_data["start_date"]),
         "end_date": _as_iso_date(form.cleaned_data["end_date"]),
-        "names_file": form.cleaned_data.get("names_file", ""),
         "names_map": _parse_yaml_upload(form.cleaned_data.get("names_yaml")),
         "chart_customizations": _extract_form_customizations(form.cleaned_data, chart_keys),
     }
