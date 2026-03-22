@@ -300,6 +300,136 @@
     @apply rounded-xl border border-dashed border-slatebrand-300 bg-white/70 p-3 text-sm text-slatebrand-500;
   }
 
+  .docs-shell {
+    @apply p-5;
+  }
+
+  .docs-head {
+    @apply mb-4 border-b border-slatebrand-200 pb-3;
+  }
+
+  .docs-layout {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  }
+
+  .docs-toc-card {
+    @apply h-fit rounded-xl border border-slatebrand-200 bg-slatebrand-50 p-4;
+    position: sticky;
+    top: 1rem;
+  }
+
+  .docs-toc-title {
+    @apply mb-2 text-sm font-semibold uppercase tracking-wide text-slatebrand-700;
+  }
+
+  .docs-toc {
+    @apply text-sm leading-relaxed text-slatebrand-700;
+  }
+
+  .docs-toc ul {
+    @apply m-0 list-none pl-0;
+  }
+
+  .docs-toc li {
+    @apply mb-1;
+  }
+
+  .docs-toc a {
+    @apply block rounded-md px-2 py-1 text-slatebrand-700 no-underline;
+  }
+
+  .docs-toc a:hover {
+    @apply bg-white text-slatebrand-900;
+  }
+
+  .docs-markdown {
+    @apply rounded-xl border border-slatebrand-200 bg-white p-5 text-[0.97rem] leading-7 text-slatebrand-900;
+    max-width: 78ch;
+  }
+
+  .docs-markdown-wide {
+    max-width: 92ch;
+  }
+
+  .docs-markdown :is(h1, h2, h3, h4) {
+    @apply mt-8 mb-3 font-bold leading-tight text-slatebrand-900;
+    scroll-margin-top: 1rem;
+  }
+
+  .docs-markdown h1 {
+    font-size: clamp(2.1rem, 3vw, 2.8rem);
+    line-height: 1.15;
+    @apply mt-0 font-extrabold;
+  }
+
+  .docs-markdown h2 {
+    font-size: clamp(1.7rem, 2.2vw, 2.2rem);
+    line-height: 1.2;
+    @apply font-bold;
+  }
+
+  .docs-markdown h3 {
+    font-size: clamp(1.35rem, 1.6vw, 1.7rem);
+    line-height: 1.25;
+    @apply font-semibold;
+  }
+
+  .docs-markdown h4 {
+    @apply text-xl;
+  }
+
+  .docs-markdown p {
+    @apply my-3 text-[1rem] leading-7;
+  }
+
+  .docs-markdown ul,
+  .docs-markdown ol {
+    @apply my-3 pl-6;
+  }
+
+  .docs-markdown li {
+    @apply mb-1.5;
+  }
+
+  .docs-markdown a {
+    @apply font-semibold text-slatebrand-700 underline underline-offset-2;
+  }
+
+  .docs-markdown a:hover {
+    @apply text-slatebrand-900;
+  }
+
+  .docs-markdown pre {
+    @apply my-4 overflow-x-auto rounded-xl border border-slatebrand-200 bg-slatebrand-50 p-4 text-[0.88rem] leading-6;
+  }
+
+  .docs-markdown code {
+    @apply rounded bg-slatebrand-50 px-1.5 py-0.5 text-[0.88em] text-slatebrand-900;
+  }
+
+  .docs-markdown pre code {
+    @apply bg-transparent p-0;
+  }
+
+  .docs-markdown table {
+    @apply my-4 w-full min-w-[540px] border-collapse overflow-hidden rounded-lg border border-slatebrand-200 text-sm;
+  }
+
+  .docs-markdown th,
+  .docs-markdown td {
+    @apply border border-slatebrand-200 p-2.5 text-left align-top;
+  }
+
+  .docs-markdown th {
+    @apply bg-slatebrand-50;
+  }
+
+  .docs-markdown hr {
+    @apply my-6 border-0 border-t border-dashed border-slatebrand-300;
+  }
+
   .table-wrap {
     @apply mt-2 overflow-x-auto rounded-xl border border-slatebrand-200;
   }
@@ -389,6 +519,19 @@
   .section-head {
     @apply items-start;
     flex-direction: column;
+  }
+
+  .docs-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .docs-toc-card {
+    position: static;
+  }
+
+  .docs-markdown,
+  .docs-markdown-wide {
+    max-width: none;
   }
 
   .actions .btn,

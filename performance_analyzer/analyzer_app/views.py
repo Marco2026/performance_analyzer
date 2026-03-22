@@ -4,7 +4,9 @@ import csv
 from collections import defaultdict
 from datetime import datetime, time, timezone
 from pathlib import Path
+import re
 
+import markdown
 import yaml
 from django.conf import settings
 from django.forms import formset_factory
@@ -145,6 +147,64 @@ def _github_recent_jobs(chart_keys: set[str]) -> list[dict]:
 
 def index(request):
     return redirect("analyzer_app:clockify_page")
+
+
+def _render_readme_html() -> tuple[str, str, str]:
+    readme_path = settings.REPO_ROOT / "README.md"
+    if not readme_path.exists():
+        return "", "", f"No se encontro README.md en {readme_path}."
+
+    try:
+        content = readme_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        return "", "", f"No se pudo leer el README: {exc}"
+
+    content = _normalize_markdown_lists(content)
+
+    parser = markdown.Markdown(extensions=["extra", "sane_lists", "toc"])
+    html_content = parser.convert(content)
+    toc_html = getattr(parser, "toc", "")
+    return html_content, toc_html, ""
+
+
+def _normalize_markdown_lists(content: str) -> str:
+    lines = content.splitlines()
+    normalized: list[str] = []
+    in_fenced_code = False
+    list_marker = re.compile(r"^\s*(?:[-*+]\s+|\d+\.\s+)")
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_fenced_code = not in_fenced_code
+
+        if (
+            not in_fenced_code
+            and list_marker.match(line)
+            and normalized
+            and normalized[-1].strip()
+            and not list_marker.match(normalized[-1])
+        ):
+            normalized.append("")
+
+        normalized.append(line)
+
+    return "\n".join(normalized)
+
+
+@require_GET
+def instructions_page(request):
+    readme_html, readme_toc, readme_error = _render_readme_html()
+    return render(
+        request,
+        "analyzer_app/instructions.html",
+        {
+            **_build_common_context("instructions"),
+            "readme_html": readme_html,
+            "readme_toc": readme_toc,
+            "readme_error": readme_error,
+        },
+    )
 
 
 @require_GET

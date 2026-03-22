@@ -1,0 +1,35 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}Instrucciones{% endblock %}
+{% block page_title %}Instrucciones{% endblock %}
+
+{% block content %}
+<section class="card docs-shell">
+  <header class="docs-head">
+    <h2 class="m-0">Guia del proyecto</h2>
+    <p class="meta">Referencia sincronizada automaticamente desde README.md</p>
+  </header>
+
+  {% if readme_error %}
+    <div class="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-700">{{ readme_error }}</div>
+  {% else %}
+    {% if readme_toc %}
+      <div class="docs-layout">
+        <aside class="docs-toc-card" aria-label="Indice del documento">
+          <h3 class="docs-toc-title">Indice</h3>
+          <nav class="docs-toc">
+            {{ readme_toc|safe }}
+          </nav>
+        </aside>
+        <article class="docs-markdown">
+          {{ readme_html|safe }}
+        </article>
+      </div>
+    {% else %}
+      <article class="docs-markdown docs-markdown-wide">
+        {{ readme_html|safe }}
+      </article>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

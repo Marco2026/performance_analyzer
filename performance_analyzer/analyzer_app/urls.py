@@ -12,6 +12,7 @@ urlpatterns = [
     path("github/issues/", views.github_issues_page, name="github_issues_page"),
     path("github/desviacion/", views.github_deviation_page, name="github_deviation_page"),
     path("generated/", views.generated_charts, name="generated_charts"),
+    path("instructions/", views.instructions_page, name="instructions_page"),
     path("run/clockify/", views.run_clockify, name="run_clockify"),
     path("run/github/tiempo/", views.run_github_time, name="run_github_time"),
     path("run/github/story-points/", views.run_github_story_points, name="run_github_story_points"),

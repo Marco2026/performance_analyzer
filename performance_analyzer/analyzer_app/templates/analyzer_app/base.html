@@ -17,6 +17,7 @@
       <h2 class="brand-title">Performance Analyzer</h2>
     </div>
     <nav class="sidebar-nav">
+      <a href="{% url 'analyzer_app:instructions_page' %}" class="{% if active_nav == 'instructions' %}active{% endif %}"><span>◉</span><span class="nav-text">Instrucciones</span></a>
       <a href="{% url 'analyzer_app:clockify_page' %}" class="{% if active_nav == 'clockify' %}active{% endif %}"><span>◉</span><span class="nav-text">Clockify</span></a>
       <div class="nav-group {% if active_nav == 'github' %}active open{% endif %}" id="github-nav-group">
         <button class="nav-group-toggle" id="github-nav-toggle" type="button" aria-label="Alternar submenu de GitHub" aria-expanded="true">
@@ -39,7 +40,7 @@
     <div class="container">
       <div class="topbar">
         <h1>{% block page_title %}Panel{% endblock %}</h1>
-        <span class="topbar-meta">14 marzo 2026</span>
+        <span class="topbar-meta">{% now "l, d F Y" %}</span>
       </div>
       {% if messages %}
         <div class="space-y-2 mb-4">
