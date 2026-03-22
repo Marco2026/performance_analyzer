@@ -6,8 +6,7 @@
 {% block content %}
 <section class="card docs-shell">
   <header class="docs-head">
-    <h2 class="m-0">Guia del proyecto</h2>
-    <p class="meta">Referencia sincronizada automaticamente desde README.md</p>
+    <h2 class="m-0">Guía del proyecto</h2>
   </header>
 
   {% if readme_error %}
@@ -16,7 +15,7 @@
     {% if readme_toc %}
       <div class="docs-layout">
         <aside class="docs-toc-card" aria-label="Indice del documento">
-          <h3 class="docs-toc-title">Indice</h3>
+          <h3 class="docs-toc-title">Índice</h3>
           <nav class="docs-toc">
             {{ readme_toc|safe }}
           </nav>

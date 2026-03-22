@@ -31,9 +31,9 @@
         </div>
       </div>
       <a href="{% url 'analyzer_app:jobs_history' %}" class="{% if active_nav == 'history' %}active{% endif %}"><span>◉</span><span class="nav-text">Historial</span></a>
-      <a href="{% url 'analyzer_app:generated_charts' %}" class="{% if active_nav == 'generated' %}active{% endif %}"><span>◉</span><span class="nav-text">Graficas generadas</span></a>
+      <a href="{% url 'analyzer_app:generated_charts' %}" class="{% if active_nav == 'generated' %}active{% endif %}"><span>◉</span><span class="nav-text">Gráficas generadas</span></a>
     </nav>
-    <p class="sidebar-hint">Graficas guardadas: {{ saved_chart_count }}</p>
+    <p class="sidebar-hint">Gráficas guardadas: {{ saved_chart_count }}</p>
   </aside>
 
   <main class="main">

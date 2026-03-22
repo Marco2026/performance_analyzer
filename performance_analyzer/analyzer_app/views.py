@@ -337,7 +337,7 @@ def github_issues_page(request):
 
 @require_GET
 def github_deviation_page(request):
-    RowFormSet = formset_factory(DeviationRowForm, extra=1, min_num=1, validate_min=False)
+    RowFormSet = formset_factory(DeviationRowForm, extra=0, min_num=1, validate_min=False)
     base_form = GitHubDeviationBaseForm(request.GET or None, prefix="base")
     rows_formset = RowFormSet(request.GET or None, prefix="rows")
 

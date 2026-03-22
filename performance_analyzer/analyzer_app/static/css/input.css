@@ -280,6 +280,24 @@
     @apply block text-sm font-semibold text-slatebrand-900;
   }
 
+  .customization-grid {
+    display: grid;
+    gap: 0.875rem;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+
+  .customization-card {
+    @apply rounded-xl border border-slatebrand-200 bg-slatebrand-50 p-3;
+  }
+
+  .customization-card h4 {
+    @apply m-0 mb-2 text-sm font-semibold uppercase tracking-wide text-slatebrand-700;
+  }
+
+  .customization-card p {
+    @apply my-2;
+  }
+
   .actions {
     @apply mt-2 flex flex-wrap gap-2;
   }

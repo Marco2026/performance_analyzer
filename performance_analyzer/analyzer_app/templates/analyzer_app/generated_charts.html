@@ -1,20 +1,20 @@
 {% extends "analyzer_app/base.html" %}
 
-{% block title %}Graficas generadas{% endblock %}
-{% block page_title %}Graficas generadas{% endblock %}
+{% block title %}Gráficas generadas{% endblock %}
+{% block page_title %}Gráficas generadas{% endblock %}
 
 {% block content %}
 <section class="card">
   <div class="section-head">
-    <h2>Galeria guardada</h2>
+    <h2>Galería guardada</h2>
     {% if has_saved %}
       <a class="btn" href="{% url 'analyzer_app:download_saved_charts' %}">Descargar todas las guardadas</a>
     {% endif %}
   </div>
-  <p class="meta">Este ZIP solo incluye las graficas que hayas anadido manualmente a esta ventana.</p>
+  <p class="meta">Este ZIP solo incluye las gráficas que hayas añadido manualmente a esta ventana.</p>
 
   {% if not has_saved %}
-    <p class="empty-state">No hay graficas guardadas todavia.</p>
+    <p class="empty-state">No hay gráficas guardadas todavía.</p>
   {% else %}
     <h3>Clockify</h3>
     <div class="chart-grid">

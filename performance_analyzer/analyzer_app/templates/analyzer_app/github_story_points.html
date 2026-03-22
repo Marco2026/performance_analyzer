@@ -1,13 +1,13 @@
 {% extends "analyzer_app/base.html" %}
 
 {% block title %}GitHub - Story Points{% endblock %}
-{% block page_title %}GitHub: Calculos de story points{% endblock %}
+{% block page_title %}GitHub: Cálculos de story points{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h2>Nuevo analisis de GitHub (Story points)</h2>
-  <form class="form-stack" action="{% url 'analyzer_app:run_github_story_points' %}" method="post" enctype="multipart/form-data">
-    {% csrf_token %}
+<form class="form-stack" action="{% url 'analyzer_app:run_github_story_points' %}" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <section class="card">
+    <h2>Nuevo análisis de GitHub (Story points)</h2>
     <p>{{ story_form.token.label_tag }}{{ story_form.token }}</p>
     <p>{{ story_form.owner.label_tag }}{{ story_form.owner }}</p>
     <p>{{ story_form.repo.label_tag }}{{ story_form.repo }}</p>
@@ -15,28 +15,35 @@
     <p>{{ story_form.end_date.label_tag }}{{ story_form.end_date }}</p>
     <p>{{ story_form.names_yaml.label_tag }}{{ story_form.names_yaml }}</p>
 
-    <h3>Personalizacion: Grafica SP asignados</h3>
-    <div class="chart-card mb-2.5">
-      <p>{{ story_form.github_story_points_assigned_per_user_title.label_tag }}{{ story_form.github_story_points_assigned_per_user_title }}</p>
-      <p>{{ story_form.github_story_points_assigned_per_user_xlabel.label_tag }}{{ story_form.github_story_points_assigned_per_user_xlabel }}</p>
-      <p>{{ story_form.github_story_points_assigned_per_user_ylabel.label_tag }}{{ story_form.github_story_points_assigned_per_user_ylabel }}</p>
-    </div>
-
-    <h3>Personalizacion: Grafica SP completados</h3>
-    <div class="chart-card mb-2.5">
-      <p>{{ story_form.github_story_points_completed_per_user_title.label_tag }}{{ story_form.github_story_points_completed_per_user_title }}</p>
-      <p>{{ story_form.github_story_points_completed_per_user_xlabel.label_tag }}{{ story_form.github_story_points_completed_per_user_xlabel }}</p>
-      <p>{{ story_form.github_story_points_completed_per_user_ylabel.label_tag }}{{ story_form.github_story_points_completed_per_user_ylabel }}</p>
-    </div>
-
     <div class="form-actions">
-      <button class="btn" type="submit">Ejecutar analisis de story points</button>
+      <button class="btn" type="submit">Ejecutar análisis de story points</button>
     </div>
-  </form>
-</section>
+  </section>
+
+  <section class="card mt-4">
+    <div class="section-head">
+      <h2>Personalización de gráficas</h2>
+    </div>
+    <div class="customization-grid">
+      <section class="customization-card">
+        <h4>Gráfica SP asignados</h4>
+        <p>{{ story_form.github_story_points_assigned_per_user_title.label_tag }}{{ story_form.github_story_points_assigned_per_user_title }}</p>
+        <p>{{ story_form.github_story_points_assigned_per_user_xlabel.label_tag }}{{ story_form.github_story_points_assigned_per_user_xlabel }}</p>
+        <p>{{ story_form.github_story_points_assigned_per_user_ylabel.label_tag }}{{ story_form.github_story_points_assigned_per_user_ylabel }}</p>
+      </section>
+
+      <section class="customization-card">
+        <h4>Gráfica SP completados</h4>
+        <p>{{ story_form.github_story_points_completed_per_user_title.label_tag }}{{ story_form.github_story_points_completed_per_user_title }}</p>
+        <p>{{ story_form.github_story_points_completed_per_user_xlabel.label_tag }}{{ story_form.github_story_points_completed_per_user_xlabel }}</p>
+        <p>{{ story_form.github_story_points_completed_per_user_ylabel.label_tag }}{{ story_form.github_story_points_completed_per_user_ylabel }}</p>
+      </section>
+    </div>
+  </section>
+</form>
 
 <section class="card mt-4">
-  <h2>Graficas recientes de story points</h2>
+  <h2>Gráficas recientes de story points</h2>
   {% for item in recent_jobs %}
     <div class="mb-4">
       <p class="meta">Job #{{ item.job.id }} - <span class="badge {{ item.job.status }}">{{ item.job.status }}</span> - {{ item.job.created_at }}</p>
@@ -52,7 +59,7 @@
                 <form method="post" action="{% url 'analyzer_app:save_chart' item.job.id image.name %}">
                   {% csrf_token %}
                   <input type="hidden" name="next" value="{{ request.path }}">
-                  <button class="btn" type="submit">Anadir a graficas generadas</button>
+                  <button class="btn" type="submit">Añadir a gráficas generadas</button>
                 </form>
               {% endif %}
               <a class="btn btn-secondary" href="{{ MEDIA_URL }}{{ image.relative_path }}" target="_blank" rel="noreferrer">Previsualizar</a>
@@ -63,7 +70,7 @@
       </div>
     </div>
   {% empty %}
-    <p class="empty-state">Aun no hay graficas de story points generadas.</p>
+    <p class="empty-state">Aún no hay gráficas de story points generadas.</p>
   {% endfor %}
 </section>
 {% endblock %}

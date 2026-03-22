@@ -4,39 +4,47 @@
 {% block page_title %}Clockify{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h2>Nuevo analisis de Clockify</h2>
-  <p class="meta">Sube tu CSV y, si quieres, define titulos y nombres de ejes para las graficas.</p>
-  <form class="form-stack" action="{% url 'analyzer_app:run_clockify' %}" method="post" enctype="multipart/form-data">
-    {% csrf_token %}
+<form class="form-stack" action="{% url 'analyzer_app:run_clockify' %}" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <section class="card">
+    <h2>Nuevo análisis de Clockify</h2>
+    <p class="meta">Sube tu CSV y, si quieres, define títulos y nombres de ejes para las gráficas.</p>
     <p>{{ clockify_form.csv_file.label_tag }}{{ clockify_form.csv_file }}</p>
     <p>{{ clockify_form.weeks.label_tag }}{{ clockify_form.weeks }}</p>
     <p>{{ clockify_form.names_yaml.label_tag }}{{ clockify_form.names_yaml }}</p>
     <p>{{ clockify_form.ideal_hours_per_week.label_tag }}{{ clockify_form.ideal_hours_per_week }}</p>
     <p>{{ clockify_form.min_hours_per_week.label_tag }}{{ clockify_form.min_hours_per_week }}</p>
 
-    <h3>Personalizacion: Grafica Clockify total</h3>
-    <div class="chart-card mb-2.5">
-      <p>{{ clockify_form.clockify_total_hours_title.label_tag }}{{ clockify_form.clockify_total_hours_title }}</p>
-      <p>{{ clockify_form.clockify_total_hours_xlabel.label_tag }}{{ clockify_form.clockify_total_hours_xlabel }}</p>
-      <p>{{ clockify_form.clockify_total_hours_ylabel.label_tag }}{{ clockify_form.clockify_total_hours_ylabel }}</p>
-    </div>
-
-    <h3>Personalizacion: Grafica Clockify media semanal</h3>
-    <div class="chart-card mb-2.5">
-      <p>{{ clockify_form.clockify_weekly_avg_title.label_tag }}{{ clockify_form.clockify_weekly_avg_title }}</p>
-      <p>{{ clockify_form.clockify_weekly_avg_xlabel.label_tag }}{{ clockify_form.clockify_weekly_avg_xlabel }}</p>
-      <p>{{ clockify_form.clockify_weekly_avg_ylabel.label_tag }}{{ clockify_form.clockify_weekly_avg_ylabel }}</p>
-    </div>
     <div class="form-actions">
       <button class="btn" type="submit">Ejecutar Clockify</button>
     </div>
-  </form>
-</section>
+  </section>
+
+  <section class="card mt-4">
+    <div class="section-head">
+      <h2>Personalización de gráficas</h2>
+    </div>
+    <div class="customization-grid">
+      <section class="customization-card">
+        <h4>Gráfica Clockify total</h4>
+        <p>{{ clockify_form.clockify_total_hours_title.label_tag }}{{ clockify_form.clockify_total_hours_title }}</p>
+        <p>{{ clockify_form.clockify_total_hours_xlabel.label_tag }}{{ clockify_form.clockify_total_hours_xlabel }}</p>
+        <p>{{ clockify_form.clockify_total_hours_ylabel.label_tag }}{{ clockify_form.clockify_total_hours_ylabel }}</p>
+      </section>
+
+      <section class="customization-card">
+        <h4>Gráfica Clockify media semanal</h4>
+        <p>{{ clockify_form.clockify_weekly_avg_title.label_tag }}{{ clockify_form.clockify_weekly_avg_title }}</p>
+        <p>{{ clockify_form.clockify_weekly_avg_xlabel.label_tag }}{{ clockify_form.clockify_weekly_avg_xlabel }}</p>
+        <p>{{ clockify_form.clockify_weekly_avg_ylabel.label_tag }}{{ clockify_form.clockify_weekly_avg_ylabel }}</p>
+      </section>
+    </div>
+  </section>
+</form>
 
 <section class="card mt-4">
   <div class="section-head">
-    <h2>Graficas recientes de Clockify</h2>
+    <h2>Gráficas recientes de Clockify</h2>
   </div>
   {% for item in recent_jobs %}
     <div class="mb-4">
@@ -54,7 +62,7 @@
                   <form method="post" action="{% url 'analyzer_app:save_chart' item.job.id image.name %}">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.path }}">
-                    <button class="btn" type="submit">Anadir a graficas generadas</button>
+                    <button class="btn" type="submit">Añadir a gráficas generadas</button>
                   </form>
                 {% endif %}
                 <a class="btn btn-secondary" href="{{ MEDIA_URL }}{{ image.relative_path }}" target="_blank" rel="noreferrer">Previsualizar</a>
@@ -69,7 +77,7 @@
       {% endif %}
     </div>
   {% empty %}
-    <p class="empty-state">Aun no hay ejecuciones de Clockify.</p>
+    <p class="empty-state">Aún no hay ejecuciones de Clockify.</p>
   {% endfor %}
 </section>
 {% endblock %}

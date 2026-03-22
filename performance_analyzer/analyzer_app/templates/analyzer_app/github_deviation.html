@@ -1,20 +1,15 @@
 {% extends "analyzer_app/base.html" %}
 
-{% block title %}GitHub - Desviacion{% endblock %}
-{% block page_title %}GitHub: Desviacion temporal por issue{% endblock %}
+{% block title %}GitHub - Desviación{% endblock %}
+{% block page_title %}GitHub: Desviación temporal por issue{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h2>Consulta de desviacion por fecha objetivo</h2>
-  <form class="form-stack" method="get" action="{% url 'analyzer_app:github_deviation_page' %}">
-    <h3>Conexion</h3>
+<form class="form-stack" method="get" action="{% url 'analyzer_app:github_deviation_page' %}">
+  <section class="card">
+    <h2>Consulta de desviación por fecha objetivo</h2>
     <p>{{ deviation_base_form.token.label_tag }}{{ deviation_base_form.token }}</p>
     <p>{{ deviation_base_form.owner.label_tag }}{{ deviation_base_form.owner }}</p>
     <p>{{ deviation_base_form.repo.label_tag }}{{ deviation_base_form.repo }}</p>
-
-    <h3>Limites del scatter (opcionales)</h3>
-    <p>{{ deviation_base_form.scatter_min_date.label_tag }}{{ deviation_base_form.scatter_min_date }}</p>
-    <p>{{ deviation_base_form.scatter_max_date.label_tag }}{{ deviation_base_form.scatter_max_date }}</p>
 
     <h3>Issues y fechas objetivo</h3>
     {{ deviation_rows_formset.management_form }}
@@ -26,17 +21,25 @@
         </div>
       {% endfor %}
     </div>
-    <button class="btn btn-secondary" id="add-deviation-row" type="button">+ Anadir issue</button>
+    <button class="btn btn-secondary" id="add-deviation-row" type="button">+ Añadir issue</button>
 
     <div class="form-actions">
-      <button class="btn" type="submit">Calcular desviacion</button>
+      <button class="btn" type="submit">Calcular desviación</button>
     </div>
-  </form>
+  </section>
 
-  {% if error_message %}
-    <div class="alert">{{ error_message }}</div>
-  {% endif %}
-</section>
+  <section class="card mt-4">
+    <div class="section-head">
+      <h2>Opciones de gráfica scatter</h2>
+    </div>
+    <p>{{ deviation_base_form.scatter_min_date.label_tag }}{{ deviation_base_form.scatter_min_date }}</p>
+    <p>{{ deviation_base_form.scatter_max_date.label_tag }}{{ deviation_base_form.scatter_max_date }}</p>
+  </section>
+</form>
+
+{% if error_message %}
+  <div class="alert">{{ error_message }}</div>
+{% endif %}
 
 <section class="card mt-4">
   <h2>Resultado de desviaciones</h2>
@@ -67,7 +70,7 @@
           </td>
         </tr>
       {% empty %}
-        <tr><td colspan="6" class="meta">Sin resultados todavia.</td></tr>
+        <tr><td colspan="6" class="meta">Sin resultados todavía.</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -75,7 +78,7 @@
 </section>
 
 <section class="card mt-4">
-  <h2>Graficas de desviacion</h2>
+  <h2>Gráficas de desviación</h2>
   {% if deviation_chart_item and deviation_chart_item.images %}
     <div class="chart-grid">
       {% for image in deviation_chart_item.images %}
@@ -89,7 +92,7 @@
               <form method="post" action="{% url 'analyzer_app:save_chart' deviation_chart_item.job.id image.name %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button class="btn" type="submit">Anadir a graficas generadas</button>
+                <button class="btn" type="submit">Añadir a gráficas generadas</button>
               </form>
             {% endif %}
             <a class="btn btn-secondary" href="{{ MEDIA_URL }}{{ image.relative_path }}" target="_blank" rel="noreferrer">Previsualizar</a>
@@ -99,7 +102,7 @@
       {% endfor %}
     </div>
   {% else %}
-    <p class="empty-state">No hay issues cerradas para generar graficas de desviacion.</p>
+    <p class="empty-state">No hay issues cerradas para generar gráficas de desviación.</p>
   {% endif %}
 </section>
 

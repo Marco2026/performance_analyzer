@@ -1,13 +1,13 @@
 {% extends "analyzer_app/base.html" %}
 
 {% block title %}GitHub - Tiempo{% endblock %}
-{% block page_title %}GitHub: Calculos de tiempo{% endblock %}
+{% block page_title %}GitHub: Cálculos de tiempo{% endblock %}
 
 {% block content %}
-<section class="card">
-  <h2>Nuevo analisis de GitHub (Tiempo)</h2>
-  <form class="form-stack" action="{% url 'analyzer_app:run_github_time' %}" method="post" enctype="multipart/form-data">
-    {% csrf_token %}
+<form class="form-stack" action="{% url 'analyzer_app:run_github_time' %}" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <section class="card">
+    <h2>Nuevo análisis de GitHub (Tiempo)</h2>
     <p>{{ github_form.token.label_tag }}{{ github_form.token }}</p>
     <p>{{ github_form.owner.label_tag }}{{ github_form.owner }}</p>
     <p>{{ github_form.repo.label_tag }}{{ github_form.repo }}</p>
@@ -15,28 +15,35 @@
     <p>{{ github_form.end_date.label_tag }}{{ github_form.end_date }}</p>
     <p>{{ github_form.names_yaml.label_tag }}{{ github_form.names_yaml }}</p>
 
-    <h3>Personalizacion: Grafica issues por persona</h3>
-    <div class="chart-card mb-2.5">
-      <p>{{ github_form.github_issues_per_user_title.label_tag }}{{ github_form.github_issues_per_user_title }}</p>
-      <p>{{ github_form.github_issues_per_user_xlabel.label_tag }}{{ github_form.github_issues_per_user_xlabel }}</p>
-      <p>{{ github_form.github_issues_per_user_ylabel.label_tag }}{{ github_form.github_issues_per_user_ylabel }}</p>
-    </div>
-
-    <h3>Personalizacion: Grafica duracion media</h3>
-    <div class="chart-card mb-2.5">
-      <p>{{ github_form.github_avg_duration_per_user_title.label_tag }}{{ github_form.github_avg_duration_per_user_title }}</p>
-      <p>{{ github_form.github_avg_duration_per_user_xlabel.label_tag }}{{ github_form.github_avg_duration_per_user_xlabel }}</p>
-      <p>{{ github_form.github_avg_duration_per_user_ylabel.label_tag }}{{ github_form.github_avg_duration_per_user_ylabel }}</p>
-    </div>
-
     <div class="form-actions">
-      <button class="btn" type="submit">Ejecutar analisis de tiempo</button>
+      <button class="btn" type="submit">Ejecutar análisis de tiempo</button>
     </div>
-  </form>
-</section>
+  </section>
+
+  <section class="card mt-4">
+    <div class="section-head">
+      <h2>Personalización de gráficas</h2>
+    </div>
+    <div class="customization-grid">
+      <section class="customization-card">
+        <h4>Gráfica issues por persona</h4>
+        <p>{{ github_form.github_issues_per_user_title.label_tag }}{{ github_form.github_issues_per_user_title }}</p>
+        <p>{{ github_form.github_issues_per_user_xlabel.label_tag }}{{ github_form.github_issues_per_user_xlabel }}</p>
+        <p>{{ github_form.github_issues_per_user_ylabel.label_tag }}{{ github_form.github_issues_per_user_ylabel }}</p>
+      </section>
+
+      <section class="customization-card">
+        <h4>Gráfica duración media</h4>
+        <p>{{ github_form.github_avg_duration_per_user_title.label_tag }}{{ github_form.github_avg_duration_per_user_title }}</p>
+        <p>{{ github_form.github_avg_duration_per_user_xlabel.label_tag }}{{ github_form.github_avg_duration_per_user_xlabel }}</p>
+        <p>{{ github_form.github_avg_duration_per_user_ylabel.label_tag }}{{ github_form.github_avg_duration_per_user_ylabel }}</p>
+      </section>
+    </div>
+  </section>
+</form>
 
 <section class="card mt-4">
-  <h2>Graficas recientes de tiempo</h2>
+  <h2>Gráficas recientes de tiempo</h2>
   {% for item in recent_jobs %}
     <div class="mb-4">
       <p class="meta">Job #{{ item.job.id }} - <span class="badge {{ item.job.status }}">{{ item.job.status }}</span> - {{ item.job.created_at }}</p>
@@ -52,7 +59,7 @@
                 <form method="post" action="{% url 'analyzer_app:save_chart' item.job.id image.name %}">
                   {% csrf_token %}
                   <input type="hidden" name="next" value="{{ request.path }}">
-                  <button class="btn" type="submit">Anadir a graficas generadas</button>
+                  <button class="btn" type="submit">Añadir a gráficas generadas</button>
                 </form>
               {% endif %}
               <a class="btn btn-secondary" href="{{ MEDIA_URL }}{{ image.relative_path }}" target="_blank" rel="noreferrer">Previsualizar</a>
@@ -63,7 +70,7 @@
       </div>
     </div>
   {% empty %}
-    <p class="empty-state">Aun no hay graficas de tiempo generadas.</p>
+    <p class="empty-state">Aún no hay gráficas de tiempo generadas.</p>
   {% endfor %}
 </section>
 {% endblock %}
