@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import io
+import shutil
 import zipfile
 from pathlib import Path
 
 from django.conf import settings
+from django.db import connection, transaction
 
 from analyzer_app.logic.clockify.analyzer import ClockifyAnalyzer
 from analyzer_app.logic.github.analyzer import GitHubAnalyzer
@@ -228,3 +230,47 @@ def run_job(job: AnalysisJob, runtime_token: str | None = None) -> AnalysisJob:
     except Exception as exc:
         job.mark_failed(str(exc))
         return job
+
+
+def _delete_job_media_files(job: AnalysisJob) -> None:
+    if job.output_subdir:
+        output_dir = Path(settings.MEDIA_ROOT) / job.output_subdir
+        if output_dir.exists() and output_dir.is_dir():
+            shutil.rmtree(output_dir, ignore_errors=True)
+
+    if job.clockify_csv:
+        try:
+            csv_path = Path(job.clockify_csv.path)
+        except (ValueError, OSError):
+            csv_path = None
+        if csv_path and csv_path.exists() and csv_path.is_file():
+            csv_path.unlink(missing_ok=True)
+
+
+def delete_job_with_cleanup(job: AnalysisJob) -> None:
+    if job.status == AnalysisJob.STATUS_RUNNING:
+        raise ValueError("No se puede eliminar un job en ejecucion")
+
+    _delete_job_media_files(job)
+    job.delete()
+
+
+def delete_all_jobs_with_cleanup() -> int:
+    if AnalysisJob.objects.filter(status=AnalysisJob.STATUS_RUNNING).exists():
+        raise ValueError("No se puede eliminar el historial mientras haya jobs en ejecucion")
+
+    jobs = list(AnalysisJob.objects.all())
+    deleted_count = len(jobs)
+    table_name = AnalysisJob._meta.db_table
+
+    with transaction.atomic():
+        for job in jobs:
+            _delete_job_media_files(job)
+
+        AnalysisJob.objects.all().delete()
+
+        if connection.vendor == "sqlite":
+            with connection.cursor() as cursor:
+                cursor.execute("DELETE FROM sqlite_sequence WHERE name = %s", [table_name])
+
+    return deleted_count

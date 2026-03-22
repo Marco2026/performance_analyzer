@@ -9,6 +9,7 @@ import yaml
 from django.conf import settings
 from django.forms import formset_factory
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone as dj_timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -33,6 +34,8 @@ from .services import (
     CHART_REGISTRY,
     FILENAME_TO_CHART,
     build_saved_charts_zip,
+    delete_all_jobs_with_cleanup,
+    delete_job_with_cleanup,
     resolve_job_file,
     run_job,
     safe_media_path,
@@ -530,6 +533,7 @@ def jobs_history(request):
         {
             **_build_common_context("history"),
             "jobs": AnalysisJob.objects.all(),
+            "has_running_jobs": AnalysisJob.objects.filter(status=AnalysisJob.STATUS_RUNNING).exists(),
         },
     )
 
@@ -622,6 +626,27 @@ def remove_saved_chart(request, saved_chart_id: int):
     saved = get_object_or_404(SavedChart, pk=saved_chart_id)
     saved.delete()
     return redirect(request.POST.get("next") or "analyzer_app:generated_charts")
+
+
+@require_POST
+def delete_job(request, job_id: int):
+    job = get_object_or_404(AnalysisJob, pk=job_id)
+    try:
+        delete_job_with_cleanup(job)
+        messages.success(request, f"Job #{job_id} eliminado")
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    return redirect(request.POST.get("next") or "analyzer_app:jobs_history")
+
+
+@require_POST
+def delete_all_jobs(request):
+    try:
+        deleted_count = delete_all_jobs_with_cleanup()
+        messages.success(request, f"Historial eliminado ({deleted_count} jobs)")
+    except ValueError as exc:
+        messages.error(request, str(exc))
+    return redirect(request.POST.get("next") or "analyzer_app:jobs_history")
 
 
 @require_GET
