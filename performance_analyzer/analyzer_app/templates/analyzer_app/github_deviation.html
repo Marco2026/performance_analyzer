@@ -12,6 +12,10 @@
     <p>{{ deviation_base_form.owner.label_tag }}{{ deviation_base_form.owner }}</p>
     <p>{{ deviation_base_form.repo.label_tag }}{{ deviation_base_form.repo }}</p>
 
+    <h3>Limites del scatter (opcionales)</h3>
+    <p>{{ deviation_base_form.scatter_min_date.label_tag }}{{ deviation_base_form.scatter_min_date }}</p>
+    <p>{{ deviation_base_form.scatter_max_date.label_tag }}{{ deviation_base_form.scatter_max_date }}</p>
+
     <h3>Issues y fechas objetivo</h3>
     {{ deviation_rows_formset.management_form }}
     <div id="deviation-rows-container">
@@ -50,13 +54,17 @@
     </thead>
     <tbody>
       {% for row in result_rows %}
-        <tr>
+        <tr class="{% if row.status == 'completed' %}deviation-row-completed{% elif row.status == 'failed' %}deviation-row-failed{% elif row.status == 'open' %}deviation-row-open{% endif %}">
           <td>{{ row.issue_id }}</td>
           <td>{{ row.title }}</td>
-          <td>{{ row.closed_at|default:"-" }}</td>
-          <td>{{ row.expected_close }}</td>
+          <td>{% if row.closed_at %}{{ row.closed_at|date:"Y-m-d" }}{% else %}-{% endif %}</td>
+          <td>{{ row.expected_close|date:"Y-m-d" }}</td>
           <td>{{ row.deviation_days|default:"-" }}</td>
-          <td>{{ row.status }}</td>
+          <td>
+            <span class="badge {% if row.status == 'completed' %}completed{% elif row.status == 'failed' %}failed{% elif row.status == 'open' %}open{% endif %}">
+              {{ row.status|title }}
+            </span>
+          </td>
         </tr>
       {% empty %}
         <tr><td colspan="6" class="meta">Sin resultados todavia.</td></tr>
@@ -64,6 +72,35 @@
     </tbody>
   </table>
   </div>
+</section>
+
+<section class="card mt-4">
+  <h2>Graficas de desviacion</h2>
+  {% if deviation_chart_item and deviation_chart_item.images %}
+    <div class="chart-grid">
+      {% for image in deviation_chart_item.images %}
+        <article class="chart-card">
+          <strong>{{ image.display_name }}</strong>
+          <img src="{{ MEDIA_URL }}{{ image.relative_path }}" alt="{{ image.display_name }}" loading="lazy">
+          <div class="actions">
+            {% if image.saved %}
+              <a class="btn btn-secondary" href="{% url 'analyzer_app:generated_charts' %}">Ya guardada</a>
+            {% else %}
+              <form method="post" action="{% url 'analyzer_app:save_chart' deviation_chart_item.job.id image.name %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="btn" type="submit">Anadir a graficas generadas</button>
+              </form>
+            {% endif %}
+            <a class="btn btn-secondary" href="{{ MEDIA_URL }}{{ image.relative_path }}" target="_blank" rel="noreferrer">Previsualizar</a>
+            <a class="btn btn-secondary" href="{% url 'analyzer_app:download_chart' deviation_chart_item.job.id image.name %}">Descargar</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty-state">No hay issues cerradas para generar graficas de desviacion.</p>
+  {% endif %}
 </section>
 
 <template id="deviation-row-template">

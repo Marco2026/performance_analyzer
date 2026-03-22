@@ -11,6 +11,7 @@ from django.conf import settings
 from django.forms import formset_factory
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone as dj_timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from analyzer_app.logic.clockify import charts as clockify_charts
@@ -296,6 +297,7 @@ def github_deviation_page(request):
     rows_formset = RowFormSet(request.GET or None, prefix="rows")
 
     result_rows: list[dict] = []
+    deviation_chart_item: dict | None = None
     error_message = ""
     has_query = bool(request.GET)
 
@@ -326,6 +328,115 @@ def github_deviation_page(request):
                 for issue_id, _ in targets
             }
             result_rows = github_selector.deviation_rows(issues_by_id, targets)
+
+            closed_rows = [
+                row
+                for row in result_rows
+                if row.get("status") in {"completed", "failed"}
+                and row.get("closed_at")
+                and row.get("expected_close")
+            ]
+            if closed_rows:
+                completed_count = sum(1 for row in closed_rows if row["status"] == "completed")
+                failed_count = sum(1 for row in closed_rows if row["status"] == "failed")
+
+                points = [
+                    (row["expected_close"], row["closed_at"], row["status"])
+                    for row in closed_rows
+                ]
+
+                scatter_min_date = base_form.cleaned_data.get("scatter_min_date")
+                scatter_max_date = base_form.cleaned_data.get("scatter_max_date")
+                scatter_min_dt = (
+                    datetime.combine(scatter_min_date, time.min).replace(tzinfo=timezone.utc)
+                    if scatter_min_date
+                    else None
+                )
+                scatter_max_dt = (
+                    datetime.combine(scatter_max_date, time.max).replace(tzinfo=timezone.utc)
+                    if scatter_max_date
+                    else None
+                )
+
+                chart_payloads = [
+                    {
+                        "filename": "deviation_completed_vs_failed_pie.png",
+                        "title": "Pie: Completed vs Failed",
+                        "payload": github_charts.plot_deviation_status_pie(completed_count, failed_count),
+                    },
+                    {
+                        "filename": "deviation_expected_vs_real_scatter.png",
+                        "title": "Scatter: Fecha real vs fecha objetivo",
+                        "payload": github_charts.plot_deviation_scatter(
+                            points,
+                            min_date=scatter_min_dt,
+                            max_date=scatter_max_dt,
+                        ),
+                    },
+                    {
+                        "filename": "deviation_combined.png",
+                        "title": "Combinada: Pie + Scatter",
+                        "payload": github_charts.plot_deviation_combined(
+                            completed_count,
+                            failed_count,
+                            points,
+                            min_date=scatter_min_dt,
+                            max_date=scatter_max_dt,
+                        ),
+                    },
+                ]
+                chart_payloads = [item for item in chart_payloads if item["payload"]]
+
+                if chart_payloads:
+                    chart_job = AnalysisJob.objects.create(
+                        analysis_type=AnalysisJob.TYPE_GITHUB,
+                        status=AnalysisJob.STATUS_COMPLETED,
+                        parameters={
+                            "owner": base_form.cleaned_data["owner"],
+                            "repo": base_form.cleaned_data["repo"],
+                            "source": "github_deviation",
+                        },
+                        finished_at=dj_timezone.now(),
+                    )
+
+                    output_subdir = f"results/job_{chart_job.pk}"
+                    output_dir = Path(settings.MEDIA_ROOT) / output_subdir
+                    output_dir.mkdir(parents=True, exist_ok=True)
+
+                    output_files = []
+                    for item in chart_payloads:
+                        file_path = output_dir / item["filename"]
+                        file_path.write_bytes(item["payload"])
+                        output_files.append(
+                            {
+                                "name": item["filename"],
+                                "kind": "image",
+                                "relative_path": f"{output_subdir}/{item['filename']}",
+                                "service": "github",
+                                "chart_key": "",
+                            }
+                        )
+
+                    chart_job.output_subdir = output_subdir
+                    chart_job.output_files = output_files
+                    chart_job.save(update_fields=["output_subdir", "output_files"])
+
+                    gallery_ids = set(SavedChart.objects.values_list("job_id", "filename"))
+                    images = []
+                    title_map = {item["filename"]: item["title"] for item in chart_payloads}
+                    for image in output_files:
+                        images.append(
+                            {
+                                **image,
+                                "saved": (chart_job.pk, image["name"]) in gallery_ids,
+                                "display_name": title_map.get(image["name"], image["name"]),
+                            }
+                        )
+
+                    deviation_chart_item = {
+                        "job": chart_job,
+                        "images": images,
+                    }
         except Exception as exc:
             error_message = str(exc)
 
@@ -334,6 +445,7 @@ def github_deviation_page(request):
         "deviation_base_form": base_form,
         "deviation_rows_formset": rows_formset,
         "result_rows": result_rows,
+        "deviation_chart_item": deviation_chart_item,
         "error_message": error_message,
     }
     return render(request, "analyzer_app/github_deviation.html", context)

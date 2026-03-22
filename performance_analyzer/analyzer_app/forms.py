@@ -98,3 +98,23 @@ class GitHubDeviationBaseForm(forms.Form):
     token = forms.CharField(widget=forms.PasswordInput(render_value=False))
     owner = forms.CharField()
     repo = forms.CharField()
+    scatter_min_date = forms.DateField(
+        required=False,
+        label="Scatter - fecha minima",
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+    scatter_max_date = forms.DateField(
+        required=False,
+        label="Scatter - fecha maxima",
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        min_date = cleaned.get("scatter_min_date")
+        max_date = cleaned.get("scatter_max_date")
+        if min_date and max_date and min_date > max_date:
+            raise forms.ValidationError(
+                "La fecha minima del scatter no puede ser mayor que la fecha maxima."
+            )
+        return cleaned

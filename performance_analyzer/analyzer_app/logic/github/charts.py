@@ -1,7 +1,10 @@
+from datetime import datetime, timedelta
+import io
 import os
 import statistics
 
 import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 import seaborn as sns
 
 
@@ -60,6 +63,165 @@ def _bar_chart(
 
     plt.close(fig)
     return out_path
+
+
+def _fig_to_png_bytes(fig) -> bytes:
+    buffer = io.BytesIO()
+    fig.savefig(buffer, format="png", dpi=150)
+    buffer.seek(0)
+    payload = buffer.getvalue()
+    buffer.close()
+    plt.close(fig)
+    return payload
+
+
+def _scatter_limits(
+    points: list[tuple[datetime, datetime]],
+    min_date: datetime | None,
+    max_date: datetime | None,
+) -> tuple[datetime, datetime] | None:
+    if not points:
+        return None
+
+    if min_date and max_date:
+        lower = min_date
+        upper = max_date
+    else:
+        values = [value for point in points for value in point]
+        lower = min(values)
+        upper = max(values)
+
+    if lower == upper:
+        upper = upper + timedelta(days=1)
+    return lower, upper
+
+
+def plot_deviation_status_pie(completed_count: int, failed_count: int) -> bytes | None:
+    if completed_count + failed_count == 0:
+        return None
+
+    fig, ax = plt.subplots(figsize=(6, 6))
+    labels = ["Completed", "Failed"]
+    sizes = [completed_count, failed_count]
+    colors = ["#34d399", "#fb7185"]
+
+    wedges, _, _ = ax.pie(
+        sizes,
+        labels=None,
+        colors=colors,
+        autopct="%1.1f%%",
+        startangle=90,
+        wedgeprops={"edgecolor": "white", "linewidth": 1},
+    )
+    ax.legend(wedges, labels, title="Estado", loc="best")
+    ax.set_title("Completed vs Failed")
+    ax.axis("equal")
+    fig.tight_layout()
+    return _fig_to_png_bytes(fig)
+
+
+def plot_deviation_scatter(
+    points: list[tuple[datetime, datetime, str]],
+    min_date: datetime | None = None,
+    max_date: datetime | None = None,
+) -> bytes | None:
+    basic_points = [(expected, actual) for expected, actual, _ in points]
+    limits = _scatter_limits(basic_points, min_date, max_date)
+    if not limits:
+        return None
+
+    lower, upper = limits
+    fig, ax = plt.subplots(figsize=(8, 6))
+
+    completed_x = [expected for expected, _, status in points if status == "completed"]
+    completed_y = [actual for _, actual, status in points if status == "completed"]
+    failed_x = [expected for expected, _, status in points if status == "failed"]
+    failed_y = [actual for _, actual, status in points if status == "failed"]
+
+    if completed_x:
+        ax.scatter(completed_x, completed_y, color="#34d399", label="Completed", alpha=0.85)
+    if failed_x:
+        ax.scatter(failed_x, failed_y, color="#fb7185", label="Failed", alpha=0.85)
+
+    ax.plot([lower, upper], [lower, upper], linestyle="--", color="#64748b", label="y = x")
+    ax.set_xlim(lower, upper)
+    ax.set_ylim(lower, upper)
+    ax.set_title("Fecha real vs fecha objetivo")
+    ax.set_xlabel("Fecha objetivo")
+    ax.set_ylabel("Fecha real de cierre")
+
+    locator = mdates.AutoDateLocator()
+    formatter = mdates.ConciseDateFormatter(locator)
+    ax.xaxis.set_major_locator(locator)
+    ax.xaxis.set_major_formatter(formatter)
+    ax.yaxis.set_major_locator(locator)
+    ax.yaxis.set_major_formatter(formatter)
+    ax.legend(loc="best")
+    fig.autofmt_xdate()
+    fig.tight_layout()
+    return _fig_to_png_bytes(fig)
+
+
+def plot_deviation_combined(
+    completed_count: int,
+    failed_count: int,
+    points: list[tuple[datetime, datetime, str]],
+    min_date: datetime | None = None,
+    max_date: datetime | None = None,
+) -> bytes | None:
+    if completed_count + failed_count == 0:
+        return None
+
+    basic_points = [(expected, actual) for expected, actual, _ in points]
+    limits = _scatter_limits(basic_points, min_date, max_date)
+    if not limits:
+        return None
+
+    lower, upper = limits
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
+
+    labels = ["Completed", "Failed"]
+    sizes = [completed_count, failed_count]
+    colors = ["#34d399", "#fb7185"]
+    wedges, _, _ = ax1.pie(
+        sizes,
+        labels=None,
+        colors=colors,
+        autopct="%1.1f%%",
+        startangle=90,
+        wedgeprops={"edgecolor": "white", "linewidth": 1},
+    )
+    ax1.legend(wedges, labels, title="Estado", loc="best")
+    ax1.set_title("Completed vs Failed")
+    ax1.axis("equal")
+
+    completed_x = [expected for expected, _, status in points if status == "completed"]
+    completed_y = [actual for _, actual, status in points if status == "completed"]
+    failed_x = [expected for expected, _, status in points if status == "failed"]
+    failed_y = [actual for _, actual, status in points if status == "failed"]
+
+    if completed_x:
+        ax2.scatter(completed_x, completed_y, color="#34d399", label="Completed", alpha=0.85)
+    if failed_x:
+        ax2.scatter(failed_x, failed_y, color="#fb7185", label="Failed", alpha=0.85)
+
+    ax2.plot([lower, upper], [lower, upper], linestyle="--", color="#64748b", label="y = x")
+    ax2.set_xlim(lower, upper)
+    ax2.set_ylim(lower, upper)
+    ax2.set_title("Fecha real vs fecha objetivo")
+    ax2.set_xlabel("Fecha objetivo")
+    ax2.set_ylabel("Fecha real de cierre")
+    locator = mdates.AutoDateLocator()
+    formatter = mdates.ConciseDateFormatter(locator)
+    ax2.xaxis.set_major_locator(locator)
+    ax2.xaxis.set_major_formatter(formatter)
+    ax2.yaxis.set_major_locator(locator)
+    ax2.yaxis.set_major_formatter(formatter)
+    ax2.legend(loc="best")
+
+    fig.autofmt_xdate()
+    fig.tight_layout()
+    return _fig_to_png_bytes(fig)
 
 
 def plot_issues_per_user(

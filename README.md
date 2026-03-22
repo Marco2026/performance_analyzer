@@ -68,9 +68,7 @@ Navegación lateral:
 
 ### YAML de nombres por UI
 
-En Clockify y GitHub (tiempo/story points) puedes:
-- Subir un YAML opcional para mapear usuario -> nombre visible.
-- Usar el archivo por defecto (`clockify_names.yaml` / `github_names.yaml`) si no subes uno.
+En Clockify y GitHub (tiempo/story points) debes subir un YAML para mapear usuario -> nombre visible.
 
 El YAML subido se usa solo durante esa ejecución y no se guarda en base de datos.
 
@@ -131,7 +129,20 @@ Muestra:
 Permite introducir varias filas `issue_id + fecha objetivo` y devuelve:
 - fecha real de cierre (si existe)
 - desviación en días respecto a la fecha objetivo
-- estado (`closed`, `open`, `not_found`)
+- estado (`open`, `completed`, `failed`)
+
+Reglas de estado:
+- `open`: la issue existe pero sigue abierta
+- `completed`: se cerró antes de la fecha objetivo (`desviación < 0`)
+- `failed`: se cerró en o después de la fecha objetivo (`desviación >= 0`)
+
+Además genera 3 gráficas (sobre issues cerradas):
+- Pie chart: `Completed vs Failed`
+- Scatter: `fecha real de cierre` vs `fecha objetivo` con diagonal `y = x`
+- Gráfica combinada: pie + scatter en una sola imagen
+
+El scatter admite límites opcionales (`fecha mínima` y `fecha máxima`) aplicados de forma común a ambos ejes.
+Si no se proporcionan, se autoajustan los ejes con el mismo rango temporal en X e Y.
 
 ## Salida por job
 

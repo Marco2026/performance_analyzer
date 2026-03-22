@@ -94,16 +94,6 @@ def deviation_rows(
     for issue_id, expected_close in targets:
         issue = issues_by_id.get(issue_id)
         if not issue:
-            rows.append(
-                {
-                    "issue_id": issue_id,
-                    "title": "No encontrada",
-                    "closed_at": None,
-                    "expected_close": expected_close,
-                    "deviation_days": None,
-                    "status": "not_found",
-                }
-            )
             continue
 
         closed_at = issue.get("closed_at")
@@ -127,7 +117,9 @@ def deviation_rows(
                 "closed_at": closed_at,
                 "expected_close": expected_close,
                 "deviation_days": round((closed_at - expected_close).total_seconds() / 86400, 2),
-                "status": "closed",
+                "status": "completed"
+                if (closed_at - expected_close).total_seconds() < 0
+                else "failed",
             }
         )
 

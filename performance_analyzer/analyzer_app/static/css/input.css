@@ -325,6 +325,18 @@
     background: #fff5f5;
   }
 
+  .deviation-row-open td {
+    background: #f2fdf6;
+  }
+
+  .deviation-row-completed td {
+    background: #ecfdf3;
+  }
+
+  .deviation-row-failed td {
+    background: #fff5f5;
+  }
+
   .errorlist {
     @apply my-1.5 list-disc pl-5 text-red-700;
   }
