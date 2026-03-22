@@ -1,11 +1,32 @@
 from datetime import datetime, timedelta
 import io
-import os
 import statistics
 
 import matplotlib.pyplot as plt
-import matplotlib.dates as mdates
-import seaborn as sns
+
+from ..common.bar_renderer import BarChartConfig, HorizontalLineSpec, render_bar_chart
+from ..common.chart_theme import (
+    CHART_ACCENT_COLOR,
+    CHART_BG_COLOR,
+    CHART_COLOR_DURATION,
+    CHART_COLOR_ISSUES,
+    CHART_COLOR_SP_ASSIGNED,
+    CHART_COLOR_SP_COMPLETED,
+    CHART_DEVIATION_COMPLETED_COLOR,
+    CHART_DEVIATION_FAILED_COLOR,
+    CHART_DEVIATION_REFERENCE_COLOR,
+    CHART_STYLE,
+    CHART_TEXT_COLOR,
+    apply_common_axes_style,
+    apply_date_axes_style,
+    save_figure,
+    style_legend_title,
+)
+
+
+def _pie_legend(ax, wedges, labels: list[str]) -> None:
+    legend = ax.legend(wedges, labels, title="Estado", loc="best", frameon=False)
+    style_legend_title(legend)
 
 
 def _bar_chart(
@@ -19,55 +40,34 @@ def _bar_chart(
     save: bool,
     show: bool,
 ) -> str | None:
-    if not values:
-        return None
-
-    os.makedirs(output_dir, exist_ok=True)
-
-    sorted_items = sorted(values.items(), key=lambda item: item[1])
-    users = [user for user, _ in sorted_items]
-    vals = [val for _, val in sorted_items]
-    mean_val = statistics.mean(vals)
-
-    fig, ax = plt.subplots(figsize=(max(8, len(users) * 0.9), 6))
-    colors = sns.blend_palette(["#ffffff", color], n_colors=len(users))
-    bars = ax.bar(users, vals, color=colors, edgecolor="black")
-
-    ax.set_xlabel(xlabel, fontsize=12)
-    ax.set_ylabel(ylabel, fontsize=12)
-    ax.set_title(title, fontsize=14, fontweight="bold")
-    ax.set_ylim(0, max(vals) + 1)
-    plt.xticks(rotation=45, ha="right", fontsize=12, fontweight="bold")
-    ax.axhline(y=mean_val, color="green", linestyle="-", linewidth=2, label="Media")
-    ax.legend(loc="upper left")
-
-    for bar, value in zip(bars, vals):
-        ax.text(
-            bar.get_x() + bar.get_width() / 2,
-            bar.get_height() + max(vals) * 0.02,
-            f"{value:.1f}" if isinstance(value, float) else str(value),
-            ha="center",
-            va="bottom",
-            fontsize=10,
-            fontweight="bold",
-        )
-
-    plt.tight_layout()
-
-    out_path = None
-    if save:
-        out_path = os.path.join(output_dir, filename)
-        plt.savefig(out_path, dpi=150)
-    if show:
-        plt.show()
-
-    plt.close(fig)
-    return out_path
+    mean_val = statistics.mean(values.values()) if values else 0
+    return render_bar_chart(
+        values=values,
+        config=BarChartConfig(
+            xlabel=xlabel,
+            ylabel=ylabel,
+            title=title,
+            filename=filename,
+            output_dir=output_dir,
+            color=color,
+            save=save,
+            show=show,
+            sort_values=True,
+            legend_fontsize=11,
+        ),
+        lines=[
+            HorizontalLineSpec(
+                value=mean_val,
+                label="Media",
+                color=CHART_ACCENT_COLOR,
+            )
+        ],
+    )
 
 
 def _fig_to_png_bytes(fig) -> bytes:
     buffer = io.BytesIO()
-    fig.savefig(buffer, format="png", dpi=150)
+    fig.savefig(buffer, format="png", dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
     buffer.seek(0)
     payload = buffer.getvalue()
     buffer.close()
@@ -100,24 +100,40 @@ def plot_deviation_status_pie(completed_count: int, failed_count: int) -> bytes 
     if completed_count + failed_count == 0:
         return None
 
-    fig, ax = plt.subplots(figsize=(6, 6))
-    labels = ["Completed", "Failed"]
-    sizes = [completed_count, failed_count]
-    colors = ["#34d399", "#fb7185"]
+    with plt.rc_context(CHART_STYLE):
+        fig, ax = plt.subplots(figsize=(6.5, 6.5))
+        fig.patch.set_facecolor(CHART_BG_COLOR)
 
-    wedges, _, _ = ax.pie(
-        sizes,
-        labels=None,
-        colors=colors,
-        autopct="%1.1f%%",
-        startangle=90,
-        wedgeprops={"edgecolor": "white", "linewidth": 1},
-    )
-    ax.legend(wedges, labels, title="Estado", loc="best")
-    ax.set_title("Completed vs Failed")
-    ax.axis("equal")
-    fig.tight_layout()
-    return _fig_to_png_bytes(fig)
+        labels = ["Completed", "Failed"]
+        sizes = [completed_count, failed_count]
+        colors = [CHART_DEVIATION_COMPLETED_COLOR, CHART_DEVIATION_FAILED_COLOR]
+
+        wedges, _, pct_texts = ax.pie(
+            sizes,
+            labels=None,
+            colors=colors,
+            autopct="%1.1f%%",
+            startangle=90,
+            pctdistance=0.72,
+            wedgeprops={"edgecolor": "white", "linewidth": 2, "joinstyle": "round"},
+            textprops={"color": CHART_TEXT_COLOR, "fontsize": 11, "fontweight": "bold"},
+        )
+        for pct_text in pct_texts:
+            pct_text.set_fontsize(10)
+            pct_text.set_fontweight("bold")
+
+        _pie_legend(ax, wedges, labels)
+        ax.set_title(
+            "Completed vs Failed",
+            fontsize=15,
+            fontweight="bold",
+            pad=16,
+            fontfamily="Lora",
+            color=CHART_TEXT_COLOR,
+        )
+        ax.axis("equal")
+        fig.tight_layout()
+        return _fig_to_png_bytes(fig)
 
 
 def plot_deviation_scatter(
@@ -131,35 +147,69 @@ def plot_deviation_scatter(
         return None
 
     lower, upper = limits
-    fig, ax = plt.subplots(figsize=(8, 6))
+    with plt.rc_context(CHART_STYLE):
+        fig, ax = plt.subplots(figsize=(8.5, 6.5))
+        fig.patch.set_facecolor(CHART_BG_COLOR)
 
-    completed_x = [expected for expected, _, status in points if status == "completed"]
-    completed_y = [actual for _, actual, status in points if status == "completed"]
-    failed_x = [expected for expected, _, status in points if status == "failed"]
-    failed_y = [actual for _, actual, status in points if status == "failed"]
+        completed_x = [expected for expected, _, status in points if status == "completed"]
+        completed_y = [actual for _, actual, status in points if status == "completed"]
+        failed_x = [expected for expected, _, status in points if status == "failed"]
+        failed_y = [actual for _, actual, status in points if status == "failed"]
 
-    if completed_x:
-        ax.scatter(completed_x, completed_y, color="#34d399", label="Completed", alpha=0.85)
-    if failed_x:
-        ax.scatter(failed_x, failed_y, color="#fb7185", label="Failed", alpha=0.85)
+        marker_size = 64
+        if completed_x:
+            ax.scatter(
+                completed_x,
+                completed_y,
+                color=CHART_DEVIATION_COMPLETED_COLOR,
+                edgecolors="white",
+                linewidths=0.8,
+                s=marker_size,
+                label="Completed",
+                alpha=0.9,
+                zorder=3,
+            )
+        if failed_x:
+            ax.scatter(
+                failed_x,
+                failed_y,
+                color=CHART_DEVIATION_FAILED_COLOR,
+                edgecolors="white",
+                linewidths=0.8,
+                s=marker_size,
+                label="Failed",
+                alpha=0.9,
+                zorder=3,
+            )
 
-    ax.plot([lower, upper], [lower, upper], linestyle="--", color="#64748b", label="y = x")
-    ax.set_xlim(lower, upper)
-    ax.set_ylim(lower, upper)
-    ax.set_title("Fecha real vs fecha objetivo")
-    ax.set_xlabel("Fecha objetivo")
-    ax.set_ylabel("Fecha real de cierre")
+        ax.plot(
+            [lower, upper],
+            [lower, upper],
+            linestyle="--",
+            color=CHART_DEVIATION_REFERENCE_COLOR,
+            linewidth=1.8,
+            label="y = x",
+            zorder=2,
+        )
+        ax.set_xlim(lower, upper)
+        ax.set_ylim(lower, upper)
+        ax.set_title(
+            "Fecha real vs fecha objetivo",
+            fontsize=15,
+            fontweight="bold",
+            pad=16,
+            fontfamily="Lora",
+            color=CHART_TEXT_COLOR,
+        )
+        ax.set_xlabel("Fecha objetivo", fontsize=11, labelpad=10)
+        ax.set_ylabel("Fecha real de cierre", fontsize=11, labelpad=10)
 
-    locator = mdates.AutoDateLocator()
-    formatter = mdates.ConciseDateFormatter(locator)
-    ax.xaxis.set_major_locator(locator)
-    ax.xaxis.set_major_formatter(formatter)
-    ax.yaxis.set_major_locator(locator)
-    ax.yaxis.set_major_formatter(formatter)
-    ax.legend(loc="best")
-    fig.autofmt_xdate()
-    fig.tight_layout()
-    return _fig_to_png_bytes(fig)
+        apply_common_axes_style(ax, with_y_grid=True)
+        apply_date_axes_style(ax)
+        ax.legend(loc="best", frameon=False, fontsize=11)
+        fig.autofmt_xdate()
+        fig.tight_layout()
+        return _fig_to_png_bytes(fig)
 
 
 def plot_deviation_combined(
@@ -178,50 +228,96 @@ def plot_deviation_combined(
         return None
 
     lower, upper = limits
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
+    with plt.rc_context(CHART_STYLE):
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 6.2))
+        fig.patch.set_facecolor(CHART_BG_COLOR)
 
-    labels = ["Completed", "Failed"]
-    sizes = [completed_count, failed_count]
-    colors = ["#34d399", "#fb7185"]
-    wedges, _, _ = ax1.pie(
-        sizes,
-        labels=None,
-        colors=colors,
-        autopct="%1.1f%%",
-        startangle=90,
-        wedgeprops={"edgecolor": "white", "linewidth": 1},
-    )
-    ax1.legend(wedges, labels, title="Estado", loc="best")
-    ax1.set_title("Completed vs Failed")
-    ax1.axis("equal")
+        labels = ["Completed", "Failed"]
+        sizes = [completed_count, failed_count]
+        colors = [CHART_DEVIATION_COMPLETED_COLOR, CHART_DEVIATION_FAILED_COLOR]
+        wedges, _, pct_texts = ax1.pie(
+            sizes,
+            labels=None,
+            colors=colors,
+            autopct="%1.1f%%",
+            startangle=90,
+            pctdistance=0.72,
+            wedgeprops={"edgecolor": "white", "linewidth": 2, "joinstyle": "round"},
+            textprops={"color": CHART_TEXT_COLOR, "fontsize": 10, "fontweight": "bold"},
+        )
+        for pct_text in pct_texts:
+            pct_text.set_fontsize(9)
+            pct_text.set_fontweight("bold")
+        _pie_legend(ax1, wedges, labels)
+        ax1.set_title(
+            "Completed vs Failed",
+            fontsize=14,
+            fontweight="bold",
+            pad=14,
+            fontfamily="Lora",
+            color=CHART_TEXT_COLOR,
+        )
+        ax1.axis("equal")
 
-    completed_x = [expected for expected, _, status in points if status == "completed"]
-    completed_y = [actual for _, actual, status in points if status == "completed"]
-    failed_x = [expected for expected, _, status in points if status == "failed"]
-    failed_y = [actual for _, actual, status in points if status == "failed"]
+        completed_x = [expected for expected, _, status in points if status == "completed"]
+        completed_y = [actual for _, actual, status in points if status == "completed"]
+        failed_x = [expected for expected, _, status in points if status == "failed"]
+        failed_y = [actual for _, actual, status in points if status == "failed"]
 
-    if completed_x:
-        ax2.scatter(completed_x, completed_y, color="#34d399", label="Completed", alpha=0.85)
-    if failed_x:
-        ax2.scatter(failed_x, failed_y, color="#fb7185", label="Failed", alpha=0.85)
+        marker_size = 60
+        if completed_x:
+            ax2.scatter(
+                completed_x,
+                completed_y,
+                color=CHART_DEVIATION_COMPLETED_COLOR,
+                edgecolors="white",
+                linewidths=0.8,
+                s=marker_size,
+                label="Completed",
+                alpha=0.9,
+                zorder=3,
+            )
+        if failed_x:
+            ax2.scatter(
+                failed_x,
+                failed_y,
+                color=CHART_DEVIATION_FAILED_COLOR,
+                edgecolors="white",
+                linewidths=0.8,
+                s=marker_size,
+                label="Failed",
+                alpha=0.9,
+                zorder=3,
+            )
 
-    ax2.plot([lower, upper], [lower, upper], linestyle="--", color="#64748b", label="y = x")
-    ax2.set_xlim(lower, upper)
-    ax2.set_ylim(lower, upper)
-    ax2.set_title("Fecha real vs fecha objetivo")
-    ax2.set_xlabel("Fecha objetivo")
-    ax2.set_ylabel("Fecha real de cierre")
-    locator = mdates.AutoDateLocator()
-    formatter = mdates.ConciseDateFormatter(locator)
-    ax2.xaxis.set_major_locator(locator)
-    ax2.xaxis.set_major_formatter(formatter)
-    ax2.yaxis.set_major_locator(locator)
-    ax2.yaxis.set_major_formatter(formatter)
-    ax2.legend(loc="best")
+        ax2.plot(
+            [lower, upper],
+            [lower, upper],
+            linestyle="--",
+            color=CHART_DEVIATION_REFERENCE_COLOR,
+            linewidth=1.8,
+            label="y = x",
+            zorder=2,
+        )
+        ax2.set_xlim(lower, upper)
+        ax2.set_ylim(lower, upper)
+        ax2.set_title(
+            "Fecha real vs fecha objetivo",
+            fontsize=14,
+            fontweight="bold",
+            pad=14,
+            fontfamily="Lora",
+            color=CHART_TEXT_COLOR,
+        )
+        ax2.set_xlabel("Fecha objetivo", fontsize=11, labelpad=10)
+        ax2.set_ylabel("Fecha real de cierre", fontsize=11, labelpad=10)
+        apply_common_axes_style(ax2, with_y_grid=True)
+        apply_date_axes_style(ax2)
+        ax2.legend(loc="best", frameon=False, fontsize=10)
 
-    fig.autofmt_xdate()
-    fig.tight_layout()
-    return _fig_to_png_bytes(fig)
+        fig.autofmt_xdate()
+        fig.tight_layout()
+        return _fig_to_png_bytes(fig)
 
 
 def plot_issues_per_user(
@@ -241,7 +337,7 @@ def plot_issues_per_user(
         title=title,
         filename="issues_per_user.png",
         output_dir=output_dir,
-        color="steelblue",
+        color=CHART_COLOR_ISSUES,
         save=save,
         show=show,
     )
@@ -264,7 +360,7 @@ def plot_avg_duration_per_user(
         title=title,
         filename="avg_duration_per_user.png",
         output_dir=output_dir,
-        color="#008080",
+        color=CHART_COLOR_DURATION,
         save=save,
         show=show,
     )
@@ -287,7 +383,7 @@ def plot_story_points_assigned(
         title=title,
         filename="story_points_assigned_per_user.png",
         output_dir=output_dir,
-        color="#c77920",
+        color=CHART_COLOR_SP_ASSIGNED,
         save=save,
         show=show,
     )
@@ -310,7 +406,7 @@ def plot_story_points_completed(
         title=title,
         filename="story_points_completed_per_user.png",
         output_dir=output_dir,
-        color="#2a7f62",
+        color=CHART_COLOR_SP_COMPLETED,
         save=save,
         show=show,
     )

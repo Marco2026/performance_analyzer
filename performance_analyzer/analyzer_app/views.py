@@ -5,7 +5,6 @@ from collections import defaultdict
 from datetime import datetime, time, timezone
 from pathlib import Path
 
-import pandas as pd
 import yaml
 from django.conf import settings
 from django.forms import formset_factory
@@ -14,7 +13,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone as dj_timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from analyzer_app.logic.clockify import charts as clockify_charts
+from analyzer_app.logic.common.chart_regenerator import regenerate_chart
+from analyzer_app.logic.common.customization_manager import CustomizationManager
 from analyzer_app.logic.github import charts as github_charts
 from analyzer_app.logic.github import fetcher as github_fetcher
 from analyzer_app.logic.github import selector as github_selector
@@ -112,26 +112,8 @@ def _job_images(job: AnalysisJob) -> list[dict]:
     return images
 
 
-def _chart_customization_map(job: AnalysisJob) -> dict[str, dict[str, str]]:
-    values: dict[str, dict[str, str]] = {}
-    for row in ChartCustomization.objects.filter(job=job):
-        values[row.chart_key] = {
-            "title": row.title,
-            "xlabel": row.xlabel,
-            "ylabel": row.ylabel,
-        }
-    return values
-
-
 def _merge_effective_customization(job: AnalysisJob, chart_key: str) -> dict[str, str]:
-    params = job.parameters or {}
-    from_params = (params.get("chart_customizations") or {}).get(chart_key, {})
-    persisted = _chart_customization_map(job).get(chart_key, {})
-    return {
-        "title": persisted.get("title") or from_params.get("title") or "",
-        "xlabel": persisted.get("xlabel") or from_params.get("xlabel") or "",
-        "ylabel": persisted.get("ylabel") or from_params.get("ylabel") or "",
-    }
+    return CustomizationManager.get_effective_labels(job, chart_key)
 
 
 def _build_common_context(active_nav: str, active_github_sub: str = "") -> dict:
@@ -672,149 +654,19 @@ def download_saved_charts(request):
     return response
 
 
-def _regenerate_clockify_chart(job: AnalysisJob, chart_key: str, labels: dict[str, str]) -> None:
-    output_subdir = job.output_subdir
-    if not output_subdir:
-        raise ValueError("Job sin directorio de salida")
-
-    csv_path = safe_media_path(f"{output_subdir}/clockify_hours_per_user.csv")
-    if not csv_path.exists():
-        raise ValueError("No existe dataset de Clockify para regenerar")
-
-    df = pd.read_csv(csv_path)
-    params = job.parameters or {}
-    weeks = int(params.get("weeks") or 1)
-    ideal_pw = params.get("ideal_hours_per_week")
-    min_pw = params.get("min_hours_per_week")
-    output_dir = str((Path(settings.MEDIA_ROOT) / output_subdir).resolve())
-
-    if chart_key == "clockify_total_hours":
-        thresholds = {
-            "ideal": ideal_pw * weeks if ideal_pw is not None else None,
-            "min": min_pw * weeks if min_pw is not None else None,
-        }
-        clockify_charts.plot_total_hours(
-            df=df,
-            thresholds=thresholds,
-            output_dir=output_dir,
-            save=True,
-            show=False,
-            labels=labels,
-        )
-        return
-
-    if chart_key == "clockify_weekly_avg":
-        thresholds = {"ideal": ideal_pw, "min": min_pw}
-        clockify_charts.plot_weekly_avg(
-            df=df,
-            weeks=weeks,
-            thresholds=thresholds,
-            output_dir=output_dir,
-            save=True,
-            show=False,
-            labels=labels,
-        )
-        return
-
-    raise ValueError("Grafica de Clockify no soportada")
-
-
-def _regenerate_github_chart(job: AnalysisJob, chart_key: str, labels: dict[str, str]) -> None:
-    output_subdir = job.output_subdir
-    if not output_subdir:
-        raise ValueError("Job sin directorio de salida")
-
-    output_dir = str((Path(settings.MEDIA_ROOT) / output_subdir).resolve())
-    params = job.parameters or {}
-    start = params.get("start_date", "")
-    end = params.get("end_date", "")
-    suffix = f" [{start} -> {end}]" if (start or end) else ""
-
-    if chart_key in {"github_issues_per_user", "github_avg_duration_per_user"}:
-        summary_path = safe_media_path(f"{output_subdir}/issues_summary_per_user.csv")
-        if not summary_path.exists():
-            raise ValueError("No existe dataset de GitHub para regenerar")
-
-        summary_df = pd.read_csv(summary_path)
-        summary = {
-            str(row["user"]): {
-                "num_issues": int(row["num_issues"]),
-                "avg_duration_days": float(row["avg_duration_days"]),
-                "total_duration_days": float(row["total_duration_days"]),
-            }
-            for _, row in summary_df.iterrows()
-        }
-
-        if chart_key == "github_issues_per_user":
-            github_charts.plot_issues_per_user(
-                data={user: values["num_issues"] for user, values in summary.items()},
-                output_dir=output_dir,
-                title_suffix=suffix,
-                save=True,
-                show=False,
-                labels=labels,
-            )
-            return
-
-        github_charts.plot_avg_duration_per_user(
-            data={user: values["avg_duration_days"] for user, values in summary.items()},
-            output_dir=output_dir,
-            title_suffix=suffix,
-            save=True,
-            show=False,
-            labels=labels,
-        )
-        return
-
-    if chart_key in {"github_story_points_assigned_per_user", "github_story_points_completed_per_user"}:
-        summary_path = safe_media_path(f"{output_subdir}/issues_story_points_summary_per_user.csv")
-        if not summary_path.exists():
-            raise ValueError("No existe dataset de story points para regenerar")
-
-        summary_df = pd.read_csv(summary_path)
-        summary = {
-            str(row["user"]): {
-                "assigned_story_points": float(row["assigned_story_points"]),
-                "completed_story_points": float(row["completed_story_points"]),
-            }
-            for _, row in summary_df.iterrows()
-        }
-
-        if chart_key == "github_story_points_assigned_per_user":
-            github_charts.plot_story_points_assigned(
-                data={user: values["assigned_story_points"] for user, values in summary.items()},
-                output_dir=output_dir,
-                title_suffix=suffix,
-                save=True,
-                show=False,
-                labels=labels,
-            )
-            return
-
-        github_charts.plot_story_points_completed(
-            data={user: values["completed_story_points"] for user, values in summary.items()},
-            output_dir=output_dir,
-            title_suffix=suffix,
-            save=True,
-            show=False,
-            labels=labels,
-        )
-        return
-
-    raise ValueError("Grafica de GitHub no soportada")
-
-
 @require_POST
 def update_chart_customization(request, job_id: int, chart_key: str):
     if chart_key not in CHART_REGISTRY:
         raise Http404("Grafica no soportada")
 
     job = get_object_or_404(AnalysisJob, pk=job_id)
-    labels = {
-        "title": request.POST.get("title", "").strip(),
-        "xlabel": request.POST.get("xlabel", "").strip(),
-        "ylabel": request.POST.get("ylabel", "").strip(),
-    }
+    labels = CustomizationManager.normalize_labels(
+        {
+            "title": request.POST.get("title"),
+            "xlabel": request.POST.get("xlabel"),
+            "ylabel": request.POST.get("ylabel"),
+        }
+    )
 
     ChartCustomization.objects.update_or_create(
         job=job,
@@ -822,11 +674,7 @@ def update_chart_customization(request, job_id: int, chart_key: str):
         defaults=labels,
     )
 
-    service = CHART_REGISTRY[chart_key]["service"]
-    if service == "clockify":
-        _regenerate_clockify_chart(job, chart_key, labels)
-    else:
-        _regenerate_github_chart(job, chart_key, labels)
+    regenerate_chart(job, chart_key, labels)
 
     return redirect("analyzer_app:job_detail", job_id=job.pk)
 

@@ -1,8 +1,11 @@
-import os
-
-import matplotlib.pyplot as plt
 import pandas as pd
-import seaborn as sns
+
+from ..common.bar_renderer import BarChartConfig, HorizontalLineSpec, render_bar_chart
+from ..common.chart_theme import (
+    CHART_ACCENT_COLOR,
+    CHART_THRESHOLD_IDEAL_COLOR,
+    CHART_THRESHOLD_MIN_COLOR,
+)
 
 
 def _bar_chart(
@@ -16,48 +19,50 @@ def _bar_chart(
     save: bool,
     show: bool,
 ) -> str | None:
-    os.makedirs(output_dir, exist_ok=True)
+    if df.empty:
+        return None
 
-    colors = sns.blend_palette(["#ffffff", "#008080"], n_colors=len(df))
+    values = {
+        str(row["User"]): float(row["Duration (h)"])
+        for _, row in df.iterrows()
+    }
 
-    fig, ax = plt.subplots(figsize=(max(8, len(df) * 0.9), 6))
-    sns.barplot(x="User", y="Duration (h)", data=df, palette=colors, edgecolor="black", ax=ax)
-
-    ax.set_title(title, fontsize=14, fontweight="bold")
-    ax.set_xlabel(xlabel, fontsize=12)
-    ax.set_ylabel(ylabel, fontsize=12)
-    plt.xticks(rotation=45, ha="right", fontsize=12, fontweight="bold")
-
+    lines: list[HorizontalLineSpec] = []
     ideal = thresholds.get("ideal")
     min_hours = thresholds.get("min")
     if ideal is not None:
-        ax.axhline(y=ideal, color="green", linestyle="-", linewidth=2, label=f"Compromiso ideal ({ideal:.0f}h)")
+        lines.append(
+            HorizontalLineSpec(
+                value=float(ideal),
+                label=f"Compromiso ideal ({ideal:.0f}h)",
+                color=CHART_THRESHOLD_IDEAL_COLOR,
+            )
+        )
     if min_hours is not None:
-        ax.axhline(y=min_hours, color="red", linestyle="-", linewidth=2, label=f"Compromiso minimo ({min_hours:.0f}h)")
-    ax.legend(loc="upper left")
-
-    for patch in ax.patches:
-        height = patch.get_height()
-        ax.text(
-            patch.get_x() + patch.get_width() / 2.0,
-            height + 0.2,
-            f"{height:.1f}",
-            ha="center",
-            fontsize=10,
-            fontweight="bold",
+        lines.append(
+            HorizontalLineSpec(
+                value=float(min_hours),
+                label=f"Compromiso minimo ({min_hours:.0f}h)",
+                color=CHART_THRESHOLD_MIN_COLOR,
+            )
         )
 
-    plt.tight_layout()
-
-    out_path = None
-    if save:
-        out_path = os.path.join(output_dir, filename)
-        plt.savefig(out_path, dpi=150)
-    if show:
-        plt.show()
-
-    plt.close(fig)
-    return out_path
+    return render_bar_chart(
+        values=values,
+        config=BarChartConfig(
+            xlabel=xlabel,
+            ylabel=ylabel,
+            title=title,
+            filename=filename,
+            output_dir=output_dir,
+            color=CHART_ACCENT_COLOR,
+            save=save,
+            show=show,
+            sort_values=False,
+            legend_fontsize=10,
+        ),
+        lines=lines,
+    )
 
 
 def plot_total_hours(
