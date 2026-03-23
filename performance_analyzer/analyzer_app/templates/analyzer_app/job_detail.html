@@ -43,6 +43,7 @@
           {% else %}
             <form method="post" action="{% url 'analyzer_app:save_chart' job.id image.name %}">
               {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <button class="btn" type="submit">Añadir a gráficas generadas</button>
             </form>
           {% endif %}
