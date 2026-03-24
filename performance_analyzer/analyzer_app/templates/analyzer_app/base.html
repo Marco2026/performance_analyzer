@@ -42,7 +42,7 @@
         </nav>
         <form id="logout-form" method="post" action="{% url 'analyzer_app:logout' %}" class="hidden">{% csrf_token %}</form>
       {% else %}
-        <p class="sidebar-hint">Modo invitado activo (expira al cerrar navegador)</p>
+        <p class="sidebar-hint">Inicia sesión para guardar tus datos.</p>
         <nav class="sidebar-nav sidebar-auth-nav">
           <a href="{% url 'analyzer_app:login' %}" class="{% if active_nav == 'login' %}active{% endif %}"><span>◉</span><span class="nav-text">Iniciar sesion</span></a>
           <a href="{% url 'analyzer_app:register' %}" class="{% if active_nav == 'register' %}active{% endif %}"><span>◉</span><span class="nav-text">Crear cuenta</span></a>
