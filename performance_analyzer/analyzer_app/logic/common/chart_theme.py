@@ -28,7 +28,7 @@ CHART_STYLE = {
     "xtick.color": CHART_TEXT_COLOR,
     "ytick.color": CHART_TEXT_COLOR,
     "text.color": CHART_TEXT_COLOR,
-    "font.family": ["Poppins", "Manrope", "DejaVu Sans"],
+    "font.family": ["DejaVu Sans"],
 }
 
 

@@ -18,7 +18,7 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ['Manrope', 'Segoe UI', 'sans-serif'],
+        sans: ['Segoe UI', 'sans-serif'],
       },
       boxShadow: {
         soft: '0 10px 24px rgba(26, 46, 66, 0.12)',
