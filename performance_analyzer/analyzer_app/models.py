@@ -25,6 +25,9 @@ class AnalysisJob(models.Model):
 
     analysis_type = models.CharField(max_length=20, choices=TYPE_CHOICES)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    user = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.CASCADE)
+    guest_session_key = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    guest_expires_at = models.DateTimeField(null=True, blank=True)
 
     # Parameters that are safe to store (token is never persisted).
     parameters = models.JSONField(default=dict, blank=True)
@@ -42,6 +45,10 @@ class AnalysisJob(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user", "-created_at"]),
+            models.Index(fields=["guest_session_key", "-created_at"]),
+        ]
 
     def __str__(self) -> str:
         return f"Job #{self.pk} ({self.analysis_type})"
@@ -117,6 +124,9 @@ class GitHubIssueSearchState(models.Model):
 
     owner = models.CharField(max_length=255)
     repo = models.CharField(max_length=255)
+    user = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.CASCADE)
+    guest_session_key = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    guest_expires_at = models.DateTimeField(null=True, blank=True)
     opened_from = models.DateField(null=True, blank=True)
     closed_before = models.DateField(null=True, blank=True)
     status_filter = models.CharField(max_length=10, choices=FILTER_CHOICES, default=FILTER_ALL)
@@ -126,7 +136,10 @@ class GitHubIssueSearchState(models.Model):
     class Meta:
         ordering = ["-updated_at"]
         constraints = [
-            models.UniqueConstraint(fields=["owner", "repo"], name="uniq_issue_state_owner_repo"),
+            models.UniqueConstraint(
+                fields=["user", "guest_session_key", "owner", "repo"],
+                name="uniq_issue_state_owner_repo",
+            ),
         ]
 
     def __str__(self) -> str:

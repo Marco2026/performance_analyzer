@@ -1,4 +1,6 @@
 from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import AuthenticationForm
 
 
 def _chart_customization_fields(prefix: str, label: str) -> dict[str, forms.Field]:
@@ -118,3 +120,33 @@ class GitHubDeviationBaseForm(forms.Form):
                 "La fecha minima del scatter no puede ser mayor que la fecha maxima."
             )
         return cleaned
+
+
+class UsernameAuthenticationForm(AuthenticationForm):
+    username = forms.CharField(label="Usuario")
+    password = forms.CharField(label="Contraseña", widget=forms.PasswordInput(render_value=False))
+
+
+class RegistrationForm(forms.Form):
+    username = forms.CharField(min_length=3, max_length=150, label="Usuario")
+    password1 = forms.CharField(min_length=8, label="Contraseña", widget=forms.PasswordInput(render_value=False))
+    password2 = forms.CharField(label="Repetir contraseña", widget=forms.PasswordInput(render_value=False))
+
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip()
+        if get_user_model().objects.filter(username__iexact=username).exists():
+            raise forms.ValidationError("Este usuario ya existe.")
+        return username
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("password1") != cleaned.get("password2"):
+            raise forms.ValidationError("Las contraseñas no coinciden.")
+        return cleaned
+
+    def save(self):
+        user_model = get_user_model()
+        return user_model.objects.create_user(
+            username=self.cleaned_data["username"],
+            password=self.cleaned_data["password1"],
+        )

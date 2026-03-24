@@ -6,6 +6,10 @@ app_name = "analyzer_app"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("templates/names-yaml/", views.download_names_yaml_template, name="download_names_yaml_template"),
+    path("auth/login/", views.login_page, name="login"),
+    path("auth/register/", views.register_page, name="register"),
+    path("auth/logout/", views.logout_page, name="logout"),
     path("clockify/", views.clockify_page, name="clockify_page"),
     path("github/tiempo/", views.github_time_page, name="github_time_page"),
     path("github/story-points/", views.github_story_points_page, name="github_story_points_page"),

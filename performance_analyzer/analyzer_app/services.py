@@ -4,15 +4,17 @@ import io
 import re
 import shutil
 import zipfile
+from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
 from django.db import connection, transaction
+from django.utils import timezone
 
 from analyzer_app.logic.clockify.analyzer import ClockifyAnalyzer
 from analyzer_app.logic.github.analyzer import GitHubAnalyzer
 
-from .models import AnalysisJob
+from .models import AnalysisJob, GitHubIssueSearchState
 
 CHART_REGISTRY = {
     "clockify_total_hours": {
@@ -290,11 +292,13 @@ def delete_job_with_cleanup(job: AnalysisJob) -> None:
     job.delete()
 
 
-def delete_all_jobs_with_cleanup() -> int:
-    if AnalysisJob.objects.filter(status=AnalysisJob.STATUS_RUNNING).exists():
+def delete_all_jobs_with_cleanup(jobs_queryset=None) -> int:
+    queryset = jobs_queryset if jobs_queryset is not None else AnalysisJob.objects.all()
+
+    if queryset.filter(status=AnalysisJob.STATUS_RUNNING).exists():
         raise ValueError("No se puede eliminar el historial mientras haya jobs en ejecucion")
 
-    jobs = list(AnalysisJob.objects.all())
+    jobs = list(queryset)
     deleted_count = len(jobs)
     table_name = AnalysisJob._meta.db_table
 
@@ -302,10 +306,48 @@ def delete_all_jobs_with_cleanup() -> int:
         for job in jobs:
             _delete_job_media_files(job)
 
-        AnalysisJob.objects.all().delete()
+        queryset.delete()
 
-        if connection.vendor == "sqlite":
+        if connection.vendor == "sqlite" and jobs_queryset is None:
             with connection.cursor() as cursor:
                 cursor.execute("DELETE FROM sqlite_sequence WHERE name = %s", [table_name])
 
     return deleted_count
+
+
+def purge_expired_guest_data(now=None) -> dict[str, int]:
+    """Delete guest-owned records expired beyond retention and clean media files.
+
+    Guest browser sessions expire on close, but DB artifacts may remain.
+    This keeps a server-side retention window bounded.
+    """
+
+    reference_time = now or timezone.now()
+    job_cutoff = reference_time - timedelta(hours=24)
+
+    expired_jobs_qs = AnalysisJob.objects.filter(
+        user__isnull=True,
+        guest_expires_at__isnull=False,
+        guest_expires_at__lt=job_cutoff,
+    )
+
+    deleted_jobs = 0
+    skipped_running = 0
+    for job in expired_jobs_qs:
+        if job.status == AnalysisJob.STATUS_RUNNING:
+            skipped_running += 1
+            continue
+        delete_job_with_cleanup(job)
+        deleted_jobs += 1
+
+    deleted_issue_states, _ = GitHubIssueSearchState.objects.filter(
+        user__isnull=True,
+        guest_expires_at__isnull=False,
+        guest_expires_at__lt=job_cutoff,
+    ).delete()
+
+    return {
+        "deleted_jobs": deleted_jobs,
+        "skipped_running_jobs": skipped_running,
+        "deleted_issue_states": deleted_issue_states,
+    }

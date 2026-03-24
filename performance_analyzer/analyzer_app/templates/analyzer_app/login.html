@@ -1,0 +1,22 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}Iniciar sesion{% endblock %}
+{% block page_title %}Iniciar sesion{% endblock %}
+
+{% block content %}
+<section class="card max-w-xl">
+  <h2>Acceso</h2>
+  <p class="meta">Usa tu usuario y contraseña o continua en modo invitado.</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+    {{ form.non_field_errors }}
+    <p>{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}</p>
+    <p>{{ form.password.label_tag }}{{ form.password }}{{ form.password.errors }}</p>
+    <div class="actions">
+      <button class="btn" type="submit">Entrar</button>
+      <a class="btn btn-secondary" href="{% url 'analyzer_app:register' %}">Crear cuenta</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

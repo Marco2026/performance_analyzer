@@ -13,7 +13,13 @@
     <p>{{ story_form.repo.label_tag }}{{ story_form.repo }}</p>
     <p>{{ story_form.start_date.label_tag }}{{ story_form.start_date }}</p>
     <p>{{ story_form.end_date.label_tag }}{{ story_form.end_date }}</p>
-    <p>{{ story_form.names_yaml.label_tag }}{{ story_form.names_yaml }}</p>
+    <p>
+      {{ story_form.names_yaml.label_tag }}
+      <div class="grid w-full grid-cols-[1fr_auto] items-end gap-2">
+        <div>{{ story_form.names_yaml }}</div>
+        <a class="btn btn-secondary" href="{% url 'analyzer_app:download_names_yaml_template' %}">Descargar plantilla</a>
+      </div>
+    </p>
 
     <div class="form-actions">
       <button class="btn" type="submit">Ejecutar análisis de story points</button>

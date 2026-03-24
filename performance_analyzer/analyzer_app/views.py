@@ -2,16 +2,18 @@ from __future__ import annotations
 
 import csv
 from collections import defaultdict
-from datetime import datetime, time, timezone
+from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 import re
 
 import markdown
 import yaml
 from django.conf import settings
+from django.contrib.auth import login, logout
 from django.forms import formset_factory
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.contrib import messages
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone as dj_timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -29,6 +31,8 @@ from .forms import (
     GitHubIssueViewerForm,
     GitHubStoryPointsRunForm,
     GitHubTimeRunForm,
+    RegistrationForm,
+    UsernameAuthenticationForm,
 )
 from .models import AnalysisJob, ChartCustomization, SavedChart
 from .models import GitHubIssueSearchState
@@ -121,17 +125,63 @@ def _merge_effective_customization(job: AnalysisJob, chart_key: str) -> dict[str
     return CustomizationManager.get_effective_labels(job, chart_key)
 
 
-def _build_common_context(active_nav: str, active_github_sub: str = "") -> dict:
+def _owner_q(request) -> Q:
+    if request.user.is_authenticated:
+        return Q(user=request.user)
+    guest_key = getattr(request, "guest_session_key", "") or request.session.get("guest_session_key", "")
+    if guest_key:
+        return Q(user__isnull=True, guest_session_key=guest_key)
+    return Q(pk__isnull=True)
+
+
+def _assign_owner_values(request) -> dict:
+    if request.user.is_authenticated:
+        return {
+            "user": request.user,
+            "guest_session_key": "",
+            "guest_expires_at": None,
+        }
+
+    guest_key = getattr(request, "guest_session_key", "") or request.session.get("guest_session_key", "")
     return {
-        "active_nav": active_nav,
-        "active_github_sub": active_github_sub,
-        "saved_chart_count": SavedChart.objects.count(),
+        "user": None,
+        "guest_session_key": guest_key,
+        "guest_expires_at": dj_timezone.now() + timedelta(hours=24),
     }
 
 
-def _github_recent_jobs(chart_keys: set[str]) -> list[dict]:
-    jobs = AnalysisJob.objects.filter(analysis_type=AnalysisJob.TYPE_GITHUB)[:10]
-    gallery_ids = set(SavedChart.objects.values_list("job_id", "filename"))
+def _job_for_request_or_404(request, job_id: int) -> AnalysisJob:
+    return get_object_or_404(AnalysisJob.objects.filter(_owner_q(request)), pk=job_id)
+
+
+def _migrate_guest_data_to_user(request, user) -> None:
+    guest_key = request.session.get("guest_session_key", "")
+    if not guest_key:
+        return
+
+    AnalysisJob.objects.filter(user__isnull=True, guest_session_key=guest_key).update(
+        user=user,
+        guest_session_key="",
+        guest_expires_at=None,
+    )
+    GitHubIssueSearchState.objects.filter(user__isnull=True, guest_session_key=guest_key).update(
+        user=user,
+        guest_session_key="",
+        guest_expires_at=None,
+    )
+
+
+def _build_common_context(request, active_nav: str, active_github_sub: str = "") -> dict:
+    return {
+        "active_nav": active_nav,
+        "active_github_sub": active_github_sub,
+        "saved_chart_count": SavedChart.objects.filter(job__in=AnalysisJob.objects.filter(_owner_q(request))).count(),
+    }
+
+
+def _github_recent_jobs(request, chart_keys: set[str]) -> list[dict]:
+    jobs = AnalysisJob.objects.filter(_owner_q(request), analysis_type=AnalysisJob.TYPE_GITHUB)[:10]
+    gallery_ids = set(SavedChart.objects.filter(job__in=jobs).values_list("job_id", "filename"))
     recent = []
     for job in jobs:
         images = []
@@ -199,7 +249,7 @@ def instructions_page(request):
         request,
         "analyzer_app/instructions.html",
         {
-            **_build_common_context("instructions"),
+            **_build_common_context(request, "instructions"),
             "readme_html": readme_html,
             "readme_toc": readme_toc,
             "readme_error": readme_error,
@@ -208,9 +258,17 @@ def instructions_page(request):
 
 
 @require_GET
+def download_names_yaml_template(request):
+    payload = '"nombre_de_usuario_en_app": "nombre_de_usuario_en_grafica"\n'
+    response = HttpResponse(payload, content_type="application/x-yaml; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="plantilla_nombres.yaml"'
+    return response
+
+
+@require_GET
 def clockify_page(request):
-    jobs = AnalysisJob.objects.filter(analysis_type=AnalysisJob.TYPE_CLOCKIFY)[:10]
-    gallery_ids = set(SavedChart.objects.values_list("job_id", "filename"))
+    jobs = AnalysisJob.objects.filter(_owner_q(request), analysis_type=AnalysisJob.TYPE_CLOCKIFY)[:10]
+    gallery_ids = set(SavedChart.objects.filter(job__in=jobs).values_list("job_id", "filename"))
     recent = []
     for job in jobs:
         images = []
@@ -220,7 +278,7 @@ def clockify_page(request):
         recent.append({"job": job, "images": images})
 
     context = {
-        **_build_common_context("clockify"),
+        **_build_common_context(request, "clockify"),
         "clockify_form": ClockifyRunForm(),
         "recent_jobs": recent,
     }
@@ -230,9 +288,9 @@ def clockify_page(request):
 @require_GET
 def github_time_page(request):
     context = {
-        **_build_common_context("github", "time"),
+        **_build_common_context(request, "github", "time"),
         "github_form": GitHubTimeRunForm(),
-        "recent_jobs": _github_recent_jobs({"github_issues_per_user", "github_avg_duration_per_user"}),
+        "recent_jobs": _github_recent_jobs(request, {"github_issues_per_user", "github_avg_duration_per_user"}),
     }
     return render(request, "analyzer_app/github_time.html", context)
 
@@ -240,9 +298,10 @@ def github_time_page(request):
 @require_GET
 def github_story_points_page(request):
     context = {
-        **_build_common_context("github", "story_points"),
+        **_build_common_context(request, "github", "story_points"),
         "story_form": GitHubStoryPointsRunForm(),
         "recent_jobs": _github_recent_jobs(
+            request,
             {"github_story_points_assigned_per_user", "github_story_points_completed_per_user"}
         ),
     }
@@ -251,7 +310,7 @@ def github_story_points_page(request):
 
 @require_GET
 def github_issues_page(request):
-    latest_state = GitHubIssueSearchState.objects.first()
+    latest_state = GitHubIssueSearchState.objects.filter(_owner_q(request)).first()
     if request.GET:
         form = GitHubIssueViewerForm(request.GET)
     elif latest_state:
@@ -314,11 +373,16 @@ def github_issues_page(request):
             GitHubIssueSearchState.objects.update_or_create(
                 owner=form.cleaned_data["owner"],
                 repo=form.cleaned_data["repo"],
+                user=request.user if request.user.is_authenticated else None,
+                guest_session_key="" if request.user.is_authenticated else request.guest_session_key,
                 defaults={
                     "opened_from": opened_from,
                     "closed_before": closed_before,
                     "status_filter": status_filter,
                     "rows": rows,
+                    "guest_expires_at": None
+                    if request.user.is_authenticated
+                    else dj_timezone.now() + timedelta(hours=24),
                 },
             )
         except Exception as exc:
@@ -327,7 +391,7 @@ def github_issues_page(request):
         rows = latest_state.rows or []
 
     context = {
-        **_build_common_context("github", "issues"),
+        **_build_common_context(request, "github", "issues"),
         "issues_form": form,
         "rows": rows,
         "error_message": error_message,
@@ -436,6 +500,7 @@ def github_deviation_page(request):
                     chart_job = AnalysisJob.objects.create(
                         analysis_type=AnalysisJob.TYPE_GITHUB,
                         status=AnalysisJob.STATUS_COMPLETED,
+                        **_assign_owner_values(request),
                         parameters={
                             "owner": base_form.cleaned_data["owner"],
                             "repo": base_form.cleaned_data["repo"],
@@ -486,7 +551,7 @@ def github_deviation_page(request):
             error_message = str(exc)
 
     context = {
-        **_build_common_context("github", "deviation"),
+        **_build_common_context(request, "github", "deviation"),
         "deviation_base_form": base_form,
         "deviation_rows_formset": rows_formset,
         "result_rows": result_rows,
@@ -504,7 +569,7 @@ def run_clockify(request):
             request,
             "analyzer_app/clockify.html",
             {
-                **_build_common_context("clockify"),
+                **_build_common_context(request, "clockify"),
                 "clockify_form": form,
                 "recent_jobs": [],
             },
@@ -524,6 +589,7 @@ def run_clockify(request):
 
     job = AnalysisJob.objects.create(
         analysis_type=AnalysisJob.TYPE_CLOCKIFY,
+        **_assign_owner_values(request),
         parameters=params,
         clockify_csv=form.cleaned_data["csv_file"],
     )
@@ -544,9 +610,9 @@ def _run_github_common(request, form, source: str):
             request,
             template,
             {
-                **_build_common_context("github", source if source != "story" else "story_points"),
+                **_build_common_context(request, "github", source if source != "story" else "story_points"),
                 context_key: form,
-                "recent_jobs": _github_recent_jobs(chart_keys),
+                "recent_jobs": _github_recent_jobs(request, chart_keys),
             },
             status=400,
         )
@@ -567,6 +633,7 @@ def _run_github_common(request, form, source: str):
 
     job = AnalysisJob.objects.create(
         analysis_type=AnalysisJob.TYPE_GITHUB,
+        **_assign_owner_values(request),
         parameters=params,
     )
     run_job(job, runtime_token=form.cleaned_data["token"])
@@ -587,20 +654,21 @@ def run_github_story_points(request):
 
 @require_GET
 def jobs_history(request):
+    owner_jobs = AnalysisJob.objects.filter(_owner_q(request))
     return render(
         request,
         "analyzer_app/jobs_history.html",
         {
-            **_build_common_context("history"),
-            "jobs": AnalysisJob.objects.all(),
-            "has_running_jobs": AnalysisJob.objects.filter(status=AnalysisJob.STATUS_RUNNING).exists(),
+            **_build_common_context(request, "history"),
+            "jobs": owner_jobs,
+            "has_running_jobs": owner_jobs.filter(status=AnalysisJob.STATUS_RUNNING).exists(),
         },
     )
 
 
 @require_GET
 def job_detail(request, job_id: int):
-    job = get_object_or_404(AnalysisJob, pk=job_id)
+    job = _job_for_request_or_404(request, job_id)
     files = job.output_files or []
     csv_previews = []
     images = []
@@ -630,7 +698,7 @@ def job_detail(request, job_id: int):
         request,
         "analyzer_app/job_detail.html",
         {
-            **_build_common_context("history"),
+            **_build_common_context(request, "history"),
             "job": job,
             "files": files,
             "csv_previews": csv_previews,
@@ -641,7 +709,7 @@ def job_detail(request, job_id: int):
 
 @require_GET
 def generated_charts(request):
-    saved = SavedChart.objects.select_related("job").all()
+    saved = SavedChart.objects.select_related("job").filter(job__in=AnalysisJob.objects.filter(_owner_q(request)))
     grouped: dict[str, list[SavedChart]] = defaultdict(list)
     for item in saved:
         grouped[item.service].append(item)
@@ -650,7 +718,7 @@ def generated_charts(request):
         request,
         "analyzer_app/generated_charts.html",
         {
-            **_build_common_context("generated"),
+            **_build_common_context(request, "generated"),
             "clockify_saved": grouped.get("clockify", []),
             "github_saved": grouped.get("github", []),
             "has_saved": bool(saved),
@@ -660,7 +728,7 @@ def generated_charts(request):
 
 @require_POST
 def save_chart(request, job_id: int, filename: str):
-    job = get_object_or_404(AnalysisJob, pk=job_id)
+    job = _job_for_request_or_404(request, job_id)
     file_info = resolve_job_file(job, filename, kind="image")
     if not file_info:
         raise Http404("Grafica no encontrada")
@@ -683,14 +751,17 @@ def save_chart(request, job_id: int, filename: str):
 
 @require_POST
 def remove_saved_chart(request, saved_chart_id: int):
-    saved = get_object_or_404(SavedChart, pk=saved_chart_id)
+    saved = get_object_or_404(
+        SavedChart.objects.select_related("job").filter(job__in=AnalysisJob.objects.filter(_owner_q(request))),
+        pk=saved_chart_id,
+    )
     saved.delete()
     return redirect(request.POST.get("next") or "analyzer_app:generated_charts")
 
 
 @require_POST
 def delete_job(request, job_id: int):
-    job = get_object_or_404(AnalysisJob, pk=job_id)
+    job = _job_for_request_or_404(request, job_id)
     try:
         delete_job_with_cleanup(job)
         messages.success(request, f"Job #{job_id} eliminado")
@@ -702,7 +773,7 @@ def delete_job(request, job_id: int):
 @require_POST
 def delete_all_jobs(request):
     try:
-        deleted_count = delete_all_jobs_with_cleanup()
+        deleted_count = delete_all_jobs_with_cleanup(jobs_queryset=AnalysisJob.objects.filter(_owner_q(request)))
         messages.success(request, f"Historial eliminado ({deleted_count} jobs)")
     except ValueError as exc:
         messages.error(request, str(exc))
@@ -711,7 +782,7 @@ def delete_all_jobs(request):
 
 @require_GET
 def download_chart(request, job_id: int, filename: str):
-    job = get_object_or_404(AnalysisJob, pk=job_id)
+    job = _job_for_request_or_404(request, job_id)
     file_info = resolve_job_file(job, filename, kind="image")
     if not file_info:
         raise Http404("Grafica no encontrada")
@@ -731,7 +802,9 @@ def download_saved_charts(request):
             "name": item.filename,
             "service": item.service,
         }
-        for item in SavedChart.objects.order_by("service", "created_at")
+        for item in SavedChart.objects.filter(job__in=AnalysisJob.objects.filter(_owner_q(request))).order_by(
+            "service", "created_at"
+        )
     ]
     zip_name, payload = build_saved_charts_zip(saved_items)
     response = HttpResponse(payload, content_type="application/zip")
@@ -744,7 +817,7 @@ def update_chart_customization(request, job_id: int, chart_key: str):
     if chart_key not in CHART_REGISTRY:
         raise Http404("Grafica no soportada")
 
-    job = get_object_or_404(AnalysisJob, pk=job_id)
+    job = _job_for_request_or_404(request, job_id)
     labels = CustomizationManager.normalize_labels(
         {
             "title": request.POST.get("title"),
@@ -766,7 +839,7 @@ def update_chart_customization(request, job_id: int, chart_key: str):
 
 @require_GET
 def job_status(request, job_id: int):
-    job = get_object_or_404(AnalysisJob, pk=job_id)
+    job = _job_for_request_or_404(request, job_id)
     return JsonResponse(
         {
             "id": job.pk,
@@ -778,3 +851,54 @@ def job_status(request, job_id: int):
             "finished_at": job.finished_at.isoformat() if job.finished_at else None,
         }
     )
+
+
+def login_page(request):
+    if request.user.is_authenticated:
+        return redirect("analyzer_app:index")
+
+    form = UsernameAuthenticationForm(request, data=request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.get_user()
+        _migrate_guest_data_to_user(request, user)
+        login(request, user)
+        messages.success(request, "Sesion iniciada correctamente.")
+        return redirect(request.POST.get("next") or "analyzer_app:index")
+
+    return render(
+        request,
+        "analyzer_app/login.html",
+        {
+            **_build_common_context(request, "login"),
+            "form": form,
+        },
+    )
+
+
+def register_page(request):
+    if request.user.is_authenticated:
+        return redirect("analyzer_app:index")
+
+    form = RegistrationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        _migrate_guest_data_to_user(request, user)
+        login(request, user)
+        messages.success(request, "Cuenta creada y sesion iniciada.")
+        return redirect("analyzer_app:index")
+
+    return render(
+        request,
+        "analyzer_app/register.html",
+        {
+            **_build_common_context(request, "register"),
+            "form": form,
+        },
+    )
+
+
+@require_POST
+def logout_page(request):
+    logout(request)
+    messages.success(request, "Sesion cerrada.")
+    return redirect("analyzer_app:index")

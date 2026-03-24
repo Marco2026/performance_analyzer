@@ -1,0 +1,22 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}Crear cuenta{% endblock %}
+{% block page_title %}Crear cuenta{% endblock %}
+
+{% block content %}
+<section class="card max-w-xl">
+  <h2>Registro</h2>
+  <p class="meta">Si vienes de modo invitado, tus jobs y graficas de esta sesion se asociaran a tu nueva cuenta.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <p>{{ form.username.label_tag }}{{ form.username }}{{ form.username.errors }}</p>
+    <p>{{ form.password1.label_tag }}{{ form.password1 }}{{ form.password1.errors }}</p>
+    <p>{{ form.password2.label_tag }}{{ form.password2 }}{{ form.password2.errors }}</p>
+    <div class="actions">
+      <button class="btn" type="submit">Crear cuenta</button>
+      <a class="btn btn-secondary" href="{% url 'analyzer_app:login' %}">Ya tengo cuenta</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

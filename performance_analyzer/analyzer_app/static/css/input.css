@@ -62,7 +62,7 @@
 
 @layer components {
   .sidebar {
-    @apply sticky top-0 h-screen w-[280px] overflow-hidden border-r border-slatebrand-200 bg-slatebrand-100 px-4 py-[22px] transition-all duration-200;
+    @apply sticky top-0 flex h-screen w-[280px] flex-col overflow-hidden border-r border-slatebrand-200 bg-slatebrand-100 px-4 py-[22px] transition-all duration-200;
   }
 
   .sidebar.collapsed {
@@ -166,6 +166,15 @@
 
   .sidebar-hint {
     @apply mt-[18px] text-[0.84rem] leading-relaxed text-slatebrand-500;
+  }
+
+  .sidebar-auth-actions {
+    margin-top: auto;
+    padding-top: 0.75rem;
+  }
+
+  .sidebar-auth-nav {
+    margin-top: 0.5rem;
   }
 
   .main {

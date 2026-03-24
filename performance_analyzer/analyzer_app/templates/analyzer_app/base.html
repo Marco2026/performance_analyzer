@@ -33,6 +33,21 @@
       <a href="{% url 'analyzer_app:generated_charts' %}" class="{% if active_nav == 'generated' %}active{% endif %}"><span>◉</span><span class="nav-text">Gráficas generadas</span></a>
     </nav>
     <p class="sidebar-hint">Gráficas guardadas: {{ saved_chart_count }}</p>
+    <div class="sidebar-auth-actions">
+      {% if request.user.is_authenticated %}
+        <p class="sidebar-hint">Conectado como {{ request.user.username }}</p>
+        <nav class="sidebar-nav sidebar-auth-nav">
+          <a href="{% url 'analyzer_app:logout' %}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();"><span>◉</span><span class="nav-text">Cerrar sesion</span></a>
+        </nav>
+        <form id="logout-form" method="post" action="{% url 'analyzer_app:logout' %}" class="hidden">{% csrf_token %}</form>
+      {% else %}
+        <p class="sidebar-hint">Modo invitado activo (expira al cerrar navegador)</p>
+        <nav class="sidebar-nav sidebar-auth-nav">
+          <a href="{% url 'analyzer_app:login' %}" class="{% if active_nav == 'login' %}active{% endif %}"><span>◉</span><span class="nav-text">Iniciar sesion</span></a>
+          <a href="{% url 'analyzer_app:register' %}" class="{% if active_nav == 'register' %}active{% endif %}"><span>◉</span><span class="nav-text">Crear cuenta</span></a>
+        </nav>
+      {% endif %}
+    </div>
   </aside>
 
   <main class="main">
