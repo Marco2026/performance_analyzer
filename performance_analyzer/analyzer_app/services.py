@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import re
 import shutil
 import zipfile
 from pathlib import Path
@@ -149,15 +150,49 @@ def safe_media_path(relative_path: str) -> Path:
     return candidate
 
 
+def _extract_job_id_from_relative_path(relative_path: str) -> str:
+    match = re.search(r"(?:^|/)job_(\d+)(?:/|$)", relative_path)
+    return match.group(1) if match else ""
+
+
+def _unique_zip_arcname(item: dict, used_names: set[str]) -> str:
+    folder = item.get("service") or "otros"
+    name = str(item.get("name") or "archivo")
+    base_path = Path(name)
+    stem = base_path.stem
+    suffix = base_path.suffix
+
+    candidate = f"{folder}/{name}"
+    if candidate not in used_names:
+        used_names.add(candidate)
+        return candidate
+
+    job_id = _extract_job_id_from_relative_path(str(item.get("relative_path") or ""))
+    if job_id:
+        candidate = f"{folder}/{stem}__job_{job_id}{suffix}"
+        if candidate not in used_names:
+            used_names.add(candidate)
+            return candidate
+
+    index = 2
+    while True:
+        candidate = f"{folder}/{stem}__{index}{suffix}"
+        if candidate not in used_names:
+            used_names.add(candidate)
+            return candidate
+        index += 1
+
+
 def build_saved_charts_zip(saved_items: list[dict], zip_name: str = "charts_saved.zip") -> tuple[str, bytes]:
     buffer = io.BytesIO()
+    used_names: set[str] = set()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
         for item in saved_items:
             file_path = safe_media_path(item["relative_path"])
             if not file_path.exists() or not file_path.is_file():
                 continue
-            folder = item.get("service") or "otros"
-            zf.write(file_path, arcname=f"{folder}/{item['name']}")
+            arcname = _unique_zip_arcname(item, used_names)
+            zf.write(file_path, arcname=arcname)
     return zip_name, buffer.getvalue()
 
 
