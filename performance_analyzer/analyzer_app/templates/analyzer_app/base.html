@@ -17,6 +17,7 @@
     </div>
     <nav class="sidebar-nav">
       <a href="{% url 'analyzer_app:instructions_page' %}" class="{% if active_nav == 'instructions' %}active{% endif %}"><span>◉</span><span class="nav-text">Instrucciones</span></a>
+      <a href="{% url 'analyzer_app:theme_settings_page' %}" class="{% if active_nav == 'theme_settings' %}active{% endif %}"><span>◉</span><span class="nav-text">Personalizar tema</span></a>
       <a href="{% url 'analyzer_app:clockify_page' %}" class="{% if active_nav == 'clockify' %}active{% endif %}"><span>◉</span><span class="nav-text">Clockify</span></a>
       <div class="nav-group {% if active_nav == 'github' %}active open{% endif %}" id="github-nav-group">
         <button class="nav-group-toggle" id="github-nav-toggle" type="button" aria-label="Alternar submenu de GitHub" aria-expanded="true">

@@ -12,9 +12,10 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from analyzer_app.logic.clockify.analyzer import ClockifyAnalyzer
+from analyzer_app.logic.common.customization_manager import CustomizationManager
 from analyzer_app.logic.github.analyzer import GitHubAnalyzer
 
-from .models import AnalysisJob, GitHubIssueSearchState
+from .models import AnalysisJob, ChartThemePreference, GitHubIssueSearchState
 
 CHART_REGISTRY = {
     "clockify_total_hours": {
@@ -216,14 +217,21 @@ def extract_chart_customizations(parameters: dict) -> dict[str, dict[str, str]]:
 
 
 def run_job(job: AnalysisJob, runtime_token: str | None = None) -> AnalysisJob:
+    params = dict(job.parameters or {})
+    resolved_theme = CustomizationManager.resolve_theme_for_job(job)
+    if params.get("chart_theme") != resolved_theme:
+        params["chart_theme"] = resolved_theme
+        job.parameters = params
+        job.save(update_fields=["parameters"])
+
     output_dir = _job_output_dir(job)
     job.mark_running()
 
     try:
-        params = job.parameters or {}
         config = _base_overrides()
         config["output_dir"] = str(output_dir)
         config["chart_customizations"] = extract_chart_customizations(params)
+        config["chart_theme"] = resolved_theme
 
         if job.analysis_type in {AnalysisJob.TYPE_CLOCKIFY, AnalysisJob.TYPE_ALL}:
             if not job.clockify_csv:
@@ -346,8 +354,15 @@ def purge_expired_guest_data(now=None) -> dict[str, int]:
         guest_expires_at__lt=job_cutoff,
     ).delete()
 
+    deleted_theme_preferences, _ = ChartThemePreference.objects.filter(
+        user__isnull=True,
+        guest_expires_at__isnull=False,
+        guest_expires_at__lt=job_cutoff,
+    ).delete()
+
     return {
         "deleted_jobs": deleted_jobs,
         "skipped_running_jobs": skipped_running,
         "deleted_issue_states": deleted_issue_states,
+        "deleted_theme_preferences": deleted_theme_preferences,
     }

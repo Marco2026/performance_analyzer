@@ -2,9 +2,7 @@ import pandas as pd
 
 from ..common.bar_renderer import BarChartConfig, HorizontalLineSpec, render_bar_chart
 from ..common.chart_theme import (
-    CHART_ACCENT_COLOR,
-    CHART_THRESHOLD_IDEAL_COLOR,
-    CHART_THRESHOLD_MIN_COLOR,
+    build_effective_theme,
 )
 
 
@@ -18,6 +16,7 @@ def _bar_chart(
     filename: str,
     save: bool,
     show: bool,
+    theme: dict | None = None,
 ) -> str | None:
     if df.empty:
         return None
@@ -27,6 +26,7 @@ def _bar_chart(
         for _, row in df.iterrows()
     }
 
+    effective_theme = build_effective_theme(theme)
     lines: list[HorizontalLineSpec] = []
     ideal = thresholds.get("ideal")
     min_hours = thresholds.get("min")
@@ -35,7 +35,7 @@ def _bar_chart(
             HorizontalLineSpec(
                 value=float(ideal),
                 label=f"Compromiso ideal ({ideal:.0f}h)",
-                color=CHART_THRESHOLD_IDEAL_COLOR,
+                color=effective_theme["chart_threshold_ideal_color"],
             )
         )
     if min_hours is not None:
@@ -43,7 +43,7 @@ def _bar_chart(
             HorizontalLineSpec(
                 value=float(min_hours),
                 label=f"Compromiso minimo ({min_hours:.0f}h)",
-                color=CHART_THRESHOLD_MIN_COLOR,
+                color=effective_theme["chart_threshold_min_color"],
             )
         )
 
@@ -55,13 +55,14 @@ def _bar_chart(
             title=title,
             filename=filename,
             output_dir=output_dir,
-            color=CHART_ACCENT_COLOR,
+            color=effective_theme["chart_accent_color"],
             save=save,
             show=show,
             sort_values=False,
             legend_fontsize=10,
         ),
         lines=lines,
+        theme=effective_theme,
     )
 
 
@@ -72,6 +73,7 @@ def plot_total_hours(
     save: bool,
     show: bool,
     labels: dict | None = None,
+    theme: dict | None = None,
 ) -> str | None:
     labels = labels or {}
     return _bar_chart(
@@ -84,6 +86,7 @@ def plot_total_hours(
         filename="clockify_total_hours.png",
         save=save,
         show=show,
+        theme=theme,
     )
 
 
@@ -95,6 +98,7 @@ def plot_weekly_avg(
     save: bool,
     show: bool,
     labels: dict | None = None,
+    theme: dict | None = None,
 ) -> str | None:
     labels = labels or {}
     weekly = df.copy()
@@ -110,4 +114,5 @@ def plot_weekly_avg(
         filename="clockify_weekly_avg.png",
         save=save,
         show=show,
+        theme=theme,
     )

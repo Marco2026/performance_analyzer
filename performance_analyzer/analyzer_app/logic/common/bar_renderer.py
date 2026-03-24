@@ -5,11 +5,12 @@ import matplotlib.pyplot as plt
 
 from .chart_theme import (
     CHART_BAR_RADIUS,
-    CHART_STYLE,
     CHART_TEXT_COLOR,
     add_rounded_bars,
     apply_common_axes_style,
+    build_effective_theme,
     build_bar_palette,
+    build_matplotlib_style,
     save_figure,
 )
 
@@ -41,6 +42,7 @@ def render_bar_chart(
     values: dict[str, float | int],
     config: BarChartConfig,
     lines: list[HorizontalLineSpec] | None = None,
+    theme: dict | None = None,
 ) -> str | None:
     if not values:
         return None
@@ -50,16 +52,23 @@ def render_bar_chart(
     items = sorted(values.items(), key=lambda item: item[1]) if config.sort_values else list(values.items())
     users = [user for user, _ in items]
     vals = [val for _, val in items]
+    effective_theme = build_effective_theme(theme)
 
     max_val = max(vals)
     y_max = max(max_val * 1.18, 1)
 
-    with plt.rc_context(CHART_STYLE):
+    with plt.rc_context(build_matplotlib_style(effective_theme)):
         fig, ax = plt.subplots(figsize=(max(8, len(users) * 0.9), 6))
 
         ax.set_ylim(0, y_max)
         colors = build_bar_palette(config.color, len(users))
-        x_positions = add_rounded_bars(ax, vals, colors, bar_width=0.6, radius=CHART_BAR_RADIUS)
+        x_positions = add_rounded_bars(
+            ax,
+            vals,
+            colors,
+            bar_width=0.6,
+            radius=effective_theme.get("chart_bar_radius", CHART_BAR_RADIUS),
+        )
 
         ax.set_xlabel(config.xlabel, fontsize=11, labelpad=10)
         ax.set_ylabel(config.ylabel, fontsize=11, labelpad=10)
@@ -69,12 +78,12 @@ def render_bar_chart(
             fontweight="bold",
             pad=16,
             fontfamily="Lora",
-            color=CHART_TEXT_COLOR,
+            color=effective_theme.get("chart_text_color", CHART_TEXT_COLOR),
         )
 
         ax.set_xticks(x_positions)
         ax.set_xticklabels(users, rotation=45, ha="right", fontsize=11, fontweight="bold")
-        apply_common_axes_style(ax, with_y_grid=True)
+        apply_common_axes_style(ax, with_y_grid=True, theme=effective_theme)
 
         has_lines = bool(lines)
         for line in lines or []:

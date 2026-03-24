@@ -140,4 +140,5 @@ class GitHubAnalyzer(BaseAnalyzer):
             save=chart_cfg.get("save", True),
             show=chart_cfg.get("show", False),
             customizations=custom_cfg,
+            theme=self.theme,
         )

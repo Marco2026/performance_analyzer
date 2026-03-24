@@ -6,27 +6,18 @@ import matplotlib.pyplot as plt
 
 from ..common.bar_renderer import BarChartConfig, HorizontalLineSpec, render_bar_chart
 from ..common.chart_theme import (
-    CHART_ACCENT_COLOR,
-    CHART_BG_COLOR,
-    CHART_COLOR_DURATION,
-    CHART_COLOR_ISSUES,
-    CHART_COLOR_SP_ASSIGNED,
-    CHART_COLOR_SP_COMPLETED,
-    CHART_DEVIATION_COMPLETED_COLOR,
-    CHART_DEVIATION_FAILED_COLOR,
-    CHART_DEVIATION_REFERENCE_COLOR,
-    CHART_STYLE,
-    CHART_TEXT_COLOR,
     apply_common_axes_style,
     apply_date_axes_style,
+    build_effective_theme,
+    build_matplotlib_style,
     save_figure,
     style_legend_title,
 )
 
 
-def _pie_legend(ax, wedges, labels: list[str]) -> None:
+def _pie_legend(ax, wedges, labels: list[str], theme: dict) -> None:
     legend = ax.legend(wedges, labels, title="Estado", loc="best", frameon=False)
-    style_legend_title(legend)
+    style_legend_title(legend, theme=theme)
 
 
 def _bar_chart(
@@ -39,7 +30,9 @@ def _bar_chart(
     color: str,
     save: bool,
     show: bool,
+    theme: dict | None = None,
 ) -> str | None:
+    effective_theme = build_effective_theme(theme)
     mean_val = statistics.mean(values.values()) if values else 0
     return render_bar_chart(
         values=values,
@@ -59,9 +52,10 @@ def _bar_chart(
             HorizontalLineSpec(
                 value=mean_val,
                 label="Media",
-                color=CHART_ACCENT_COLOR,
+                color=effective_theme["chart_accent_color"],
             )
         ],
+        theme=effective_theme,
     )
 
 
@@ -96,17 +90,21 @@ def _scatter_limits(
     return lower, upper
 
 
-def plot_deviation_status_pie(completed_count: int, failed_count: int) -> bytes | None:
+def plot_deviation_status_pie(completed_count: int, failed_count: int, theme: dict | None = None) -> bytes | None:
     if completed_count + failed_count == 0:
         return None
 
-    with plt.rc_context(CHART_STYLE):
+    effective_theme = build_effective_theme(theme)
+    with plt.rc_context(build_matplotlib_style(effective_theme)):
         fig, ax = plt.subplots(figsize=(6.5, 6.5))
-        fig.patch.set_facecolor(CHART_BG_COLOR)
+        fig.patch.set_facecolor(effective_theme["chart_bg_color"])
 
         labels = ["Completed", "Failed"]
         sizes = [completed_count, failed_count]
-        colors = [CHART_DEVIATION_COMPLETED_COLOR, CHART_DEVIATION_FAILED_COLOR]
+        colors = [
+            effective_theme["chart_deviation_completed_color"],
+            effective_theme["chart_deviation_failed_color"],
+        ]
 
         wedges, _, pct_texts = ax.pie(
             sizes,
@@ -116,20 +114,20 @@ def plot_deviation_status_pie(completed_count: int, failed_count: int) -> bytes 
             startangle=90,
             pctdistance=0.72,
             wedgeprops={"edgecolor": "white", "linewidth": 2, "joinstyle": "round"},
-            textprops={"color": CHART_TEXT_COLOR, "fontsize": 11, "fontweight": "bold"},
+            textprops={"color": effective_theme["chart_text_color"], "fontsize": 11, "fontweight": "bold"},
         )
         for pct_text in pct_texts:
             pct_text.set_fontsize(10)
             pct_text.set_fontweight("bold")
 
-        _pie_legend(ax, wedges, labels)
+        _pie_legend(ax, wedges, labels, effective_theme)
         ax.set_title(
             "Completed vs Failed",
             fontsize=15,
             fontweight="bold",
             pad=16,
             fontfamily="Lora",
-            color=CHART_TEXT_COLOR,
+            color=effective_theme["chart_text_color"],
         )
         ax.axis("equal")
         fig.tight_layout()
@@ -140,6 +138,7 @@ def plot_deviation_scatter(
     points: list[tuple[datetime, datetime, str]],
     min_date: datetime | None = None,
     max_date: datetime | None = None,
+    theme: dict | None = None,
 ) -> bytes | None:
     basic_points = [(expected, actual) for expected, actual, _ in points]
     limits = _scatter_limits(basic_points, min_date, max_date)
@@ -147,9 +146,10 @@ def plot_deviation_scatter(
         return None
 
     lower, upper = limits
-    with plt.rc_context(CHART_STYLE):
+    effective_theme = build_effective_theme(theme)
+    with plt.rc_context(build_matplotlib_style(effective_theme)):
         fig, ax = plt.subplots(figsize=(8.5, 6.5))
-        fig.patch.set_facecolor(CHART_BG_COLOR)
+        fig.patch.set_facecolor(effective_theme["chart_bg_color"])
 
         completed_x = [expected for expected, _, status in points if status == "completed"]
         completed_y = [actual for _, actual, status in points if status == "completed"]
@@ -161,7 +161,7 @@ def plot_deviation_scatter(
             ax.scatter(
                 completed_x,
                 completed_y,
-                color=CHART_DEVIATION_COMPLETED_COLOR,
+                color=effective_theme["chart_deviation_completed_color"],
                 edgecolors="white",
                 linewidths=0.8,
                 s=marker_size,
@@ -173,7 +173,7 @@ def plot_deviation_scatter(
             ax.scatter(
                 failed_x,
                 failed_y,
-                color=CHART_DEVIATION_FAILED_COLOR,
+                color=effective_theme["chart_deviation_failed_color"],
                 edgecolors="white",
                 linewidths=0.8,
                 s=marker_size,
@@ -186,7 +186,7 @@ def plot_deviation_scatter(
             [lower, upper],
             [lower, upper],
             linestyle="--",
-            color=CHART_DEVIATION_REFERENCE_COLOR,
+            color=effective_theme["chart_deviation_reference_color"],
             linewidth=1.8,
             label="y = x",
             zorder=2,
@@ -199,12 +199,12 @@ def plot_deviation_scatter(
             fontweight="bold",
             pad=16,
             fontfamily="Lora",
-            color=CHART_TEXT_COLOR,
+            color=effective_theme["chart_text_color"],
         )
         ax.set_xlabel("Fecha objetivo", fontsize=11, labelpad=10)
         ax.set_ylabel("Fecha real de cierre", fontsize=11, labelpad=10)
 
-        apply_common_axes_style(ax, with_y_grid=True)
+        apply_common_axes_style(ax, with_y_grid=True, theme=effective_theme)
         apply_date_axes_style(ax)
         ax.legend(loc="best", frameon=False, fontsize=11)
         fig.autofmt_xdate()
@@ -218,6 +218,7 @@ def plot_deviation_combined(
     points: list[tuple[datetime, datetime, str]],
     min_date: datetime | None = None,
     max_date: datetime | None = None,
+    theme: dict | None = None,
 ) -> bytes | None:
     if completed_count + failed_count == 0:
         return None
@@ -228,13 +229,17 @@ def plot_deviation_combined(
         return None
 
     lower, upper = limits
-    with plt.rc_context(CHART_STYLE):
+    effective_theme = build_effective_theme(theme)
+    with plt.rc_context(build_matplotlib_style(effective_theme)):
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 6.2))
-        fig.patch.set_facecolor(CHART_BG_COLOR)
+        fig.patch.set_facecolor(effective_theme["chart_bg_color"])
 
         labels = ["Completed", "Failed"]
         sizes = [completed_count, failed_count]
-        colors = [CHART_DEVIATION_COMPLETED_COLOR, CHART_DEVIATION_FAILED_COLOR]
+        colors = [
+            effective_theme["chart_deviation_completed_color"],
+            effective_theme["chart_deviation_failed_color"],
+        ]
         wedges, _, pct_texts = ax1.pie(
             sizes,
             labels=None,
@@ -243,19 +248,19 @@ def plot_deviation_combined(
             startangle=90,
             pctdistance=0.72,
             wedgeprops={"edgecolor": "white", "linewidth": 2, "joinstyle": "round"},
-            textprops={"color": CHART_TEXT_COLOR, "fontsize": 10, "fontweight": "bold"},
+            textprops={"color": effective_theme["chart_text_color"], "fontsize": 10, "fontweight": "bold"},
         )
         for pct_text in pct_texts:
             pct_text.set_fontsize(9)
             pct_text.set_fontweight("bold")
-        _pie_legend(ax1, wedges, labels)
+        _pie_legend(ax1, wedges, labels, effective_theme)
         ax1.set_title(
             "Completed vs Failed",
             fontsize=14,
             fontweight="bold",
             pad=14,
             fontfamily="Lora",
-            color=CHART_TEXT_COLOR,
+            color=effective_theme["chart_text_color"],
         )
         ax1.axis("equal")
 
@@ -269,7 +274,7 @@ def plot_deviation_combined(
             ax2.scatter(
                 completed_x,
                 completed_y,
-                color=CHART_DEVIATION_COMPLETED_COLOR,
+                color=effective_theme["chart_deviation_completed_color"],
                 edgecolors="white",
                 linewidths=0.8,
                 s=marker_size,
@@ -281,7 +286,7 @@ def plot_deviation_combined(
             ax2.scatter(
                 failed_x,
                 failed_y,
-                color=CHART_DEVIATION_FAILED_COLOR,
+                color=effective_theme["chart_deviation_failed_color"],
                 edgecolors="white",
                 linewidths=0.8,
                 s=marker_size,
@@ -294,7 +299,7 @@ def plot_deviation_combined(
             [lower, upper],
             [lower, upper],
             linestyle="--",
-            color=CHART_DEVIATION_REFERENCE_COLOR,
+            color=effective_theme["chart_deviation_reference_color"],
             linewidth=1.8,
             label="y = x",
             zorder=2,
@@ -307,11 +312,11 @@ def plot_deviation_combined(
             fontweight="bold",
             pad=14,
             fontfamily="Lora",
-            color=CHART_TEXT_COLOR,
+            color=effective_theme["chart_text_color"],
         )
         ax2.set_xlabel("Fecha objetivo", fontsize=11, labelpad=10)
         ax2.set_ylabel("Fecha real de cierre", fontsize=11, labelpad=10)
-        apply_common_axes_style(ax2, with_y_grid=True)
+        apply_common_axes_style(ax2, with_y_grid=True, theme=effective_theme)
         apply_date_axes_style(ax2)
         ax2.legend(loc="best", frameon=False, fontsize=10)
 
@@ -327,7 +332,9 @@ def plot_issues_per_user(
     save: bool,
     show: bool,
     labels: dict | None = None,
+    theme: dict | None = None,
 ) -> str | None:
+    effective_theme = build_effective_theme(theme)
     labels = labels or {}
     title = labels.get("title") or f"Numero de issues por persona{title_suffix}"
     return _bar_chart(
@@ -337,9 +344,10 @@ def plot_issues_per_user(
         title=title,
         filename="issues_per_user.png",
         output_dir=output_dir,
-        color=CHART_COLOR_ISSUES,
+        color=effective_theme["chart_color_issues"],
         save=save,
         show=show,
+        theme=effective_theme,
     )
 
 
@@ -350,7 +358,9 @@ def plot_avg_duration_per_user(
     save: bool,
     show: bool,
     labels: dict | None = None,
+    theme: dict | None = None,
 ) -> str | None:
+    effective_theme = build_effective_theme(theme)
     labels = labels or {}
     title = labels.get("title") or f"Duracion media de issues por persona (dias){title_suffix}"
     return _bar_chart(
@@ -360,9 +370,10 @@ def plot_avg_duration_per_user(
         title=title,
         filename="avg_duration_per_user.png",
         output_dir=output_dir,
-        color=CHART_COLOR_DURATION,
+        color=effective_theme["chart_color_duration"],
         save=save,
         show=show,
+        theme=effective_theme,
     )
 
 
@@ -373,7 +384,9 @@ def plot_story_points_assigned(
     save: bool,
     show: bool,
     labels: dict | None = None,
+    theme: dict | None = None,
 ) -> str | None:
+    effective_theme = build_effective_theme(theme)
     labels = labels or {}
     title = labels.get("title") or f"Story points asignados por persona{title_suffix}"
     return _bar_chart(
@@ -383,9 +396,10 @@ def plot_story_points_assigned(
         title=title,
         filename="story_points_assigned_per_user.png",
         output_dir=output_dir,
-        color=CHART_COLOR_SP_ASSIGNED,
+        color=effective_theme["chart_color_sp_assigned"],
         save=save,
         show=show,
+        theme=effective_theme,
     )
 
 
@@ -396,7 +410,9 @@ def plot_story_points_completed(
     save: bool,
     show: bool,
     labels: dict | None = None,
+    theme: dict | None = None,
 ) -> str | None:
+    effective_theme = build_effective_theme(theme)
     labels = labels or {}
     title = labels.get("title") or f"Story points completados por persona{title_suffix}"
     return _bar_chart(
@@ -406,9 +422,10 @@ def plot_story_points_completed(
         title=title,
         filename="story_points_completed_per_user.png",
         output_dir=output_dir,
-        color=CHART_COLOR_SP_COMPLETED,
+        color=effective_theme["chart_color_sp_completed"],
         save=save,
         show=show,
+        theme=effective_theme,
     )
 
 
@@ -420,6 +437,7 @@ def plot_all(
     save: bool,
     show: bool,
     customizations: dict[str, dict[str, str]] | None = None,
+    theme: dict | None = None,
 ) -> list[str]:
     customizations = customizations or {}
     num_issues = {user: values["num_issues"] for user, values in summary.items()}
@@ -441,6 +459,7 @@ def plot_all(
             save,
             show,
             labels=customizations.get("github_issues_per_user"),
+            theme=theme,
         ),
         plot_avg_duration_per_user(
             avg_duration,
@@ -449,6 +468,7 @@ def plot_all(
             save,
             show,
             labels=customizations.get("github_avg_duration_per_user"),
+            theme=theme,
         ),
         plot_story_points_assigned(
             sp_assigned,
@@ -457,6 +477,7 @@ def plot_all(
             save,
             show,
             labels=customizations.get("github_story_points_assigned_per_user"),
+            theme=theme,
         ),
         plot_story_points_completed(
             sp_completed,
@@ -465,6 +486,7 @@ def plot_all(
             save,
             show,
             labels=customizations.get("github_story_points_completed_per_user"),
+            theme=theme,
         ),
     ]:
         if path:

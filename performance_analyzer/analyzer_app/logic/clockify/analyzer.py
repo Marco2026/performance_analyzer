@@ -52,6 +52,7 @@ class ClockifyAnalyzer(BaseAnalyzer):
             save=save,
             show=show,
             labels=custom_cfg.get("clockify_total_hours"),
+            theme=self.theme,
         )
         charts.plot_weekly_avg(
             df=self._processed,
@@ -61,4 +62,5 @@ class ClockifyAnalyzer(BaseAnalyzer):
             save=save,
             show=show,
             labels=custom_cfg.get("clockify_weekly_avg"),
+            theme=self.theme,
         )

@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 
@@ -144,3 +145,35 @@ class GitHubIssueSearchState(models.Model):
 
     def __str__(self) -> str:
         return f"Issue state {self.owner}/{self.repo}"
+
+
+class ChartThemePreference(models.Model):
+    user = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.CASCADE)
+    guest_session_key = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    overrides = models.JSONField(default=dict, blank=True)
+    guest_expires_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(user__isnull=False) | ~Q(guest_session_key=""),
+                name="theme_pref_owner_present",
+            ),
+            models.UniqueConstraint(
+                fields=["user"],
+                condition=Q(user__isnull=False),
+                name="uniq_theme_pref_user",
+            ),
+            models.UniqueConstraint(
+                fields=["guest_session_key"],
+                condition=~Q(guest_session_key=""),
+                name="uniq_theme_pref_guest",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        if self.user_id:
+            return f"Theme preference user={self.user_id}"
+        return f"Theme preference guest={self.guest_session_key[:8]}"

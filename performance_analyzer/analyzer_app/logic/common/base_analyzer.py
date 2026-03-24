@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 class BaseAnalyzer(ABC):
     def __init__(self, config: dict) -> None:
         self.config = config
+        self.theme = config.get("chart_theme", {})
         self._data = None
         self._processed = None
 

@@ -32,10 +32,12 @@ from .forms import (
     GitHubStoryPointsRunForm,
     GitHubTimeRunForm,
     RegistrationForm,
+    ThemeCustomizationForm,
     UsernameAuthenticationForm,
 )
-from .models import AnalysisJob, ChartCustomization, SavedChart
+from .models import AnalysisJob, ChartCustomization, ChartThemePreference, SavedChart
 from .models import GitHubIssueSearchState
+from .logic.common.chart_theme import DEFAULT_CHART_THEME
 from .services import (
     CHART_REGISTRY,
     FILENAME_TO_CHART,
@@ -169,6 +171,53 @@ def _migrate_guest_data_to_user(request, user) -> None:
         guest_session_key="",
         guest_expires_at=None,
     )
+    ChartThemePreference.objects.filter(user__isnull=True, guest_session_key=guest_key).update(
+        user=user,
+        guest_session_key="",
+        guest_expires_at=None,
+    )
+
+
+def _theme_preference_for_request(request):
+    if request.user.is_authenticated:
+        return ChartThemePreference.objects.filter(user=request.user).first()
+    guest_key = getattr(request, "guest_session_key", "") or request.session.get("guest_session_key", "")
+    if not guest_key:
+        return None
+    return ChartThemePreference.objects.filter(guest_session_key=guest_key).first()
+
+
+def _save_theme_preference_for_request(request, overrides: dict) -> None:
+    if request.user.is_authenticated:
+        ChartThemePreference.objects.update_or_create(
+            user=request.user,
+            defaults={
+                "overrides": overrides,
+                "guest_expires_at": None,
+            },
+        )
+        return
+
+    guest_key = getattr(request, "guest_session_key", "") or request.session.get("guest_session_key", "")
+    if not guest_key:
+        return
+    ChartThemePreference.objects.update_or_create(
+        guest_session_key=guest_key,
+        defaults={
+            "overrides": overrides,
+            "guest_expires_at": dj_timezone.now() + timedelta(hours=24),
+        },
+    )
+
+
+def _delete_theme_preference_for_request(request) -> None:
+    if request.user.is_authenticated:
+        ChartThemePreference.objects.filter(user=request.user).delete()
+        return
+
+    guest_key = getattr(request, "guest_session_key", "") or request.session.get("guest_session_key", "")
+    if guest_key:
+        ChartThemePreference.objects.filter(guest_session_key=guest_key).delete()
 
 
 def _build_common_context(request, active_nav: str, active_github_sub: str = "") -> dict:
@@ -263,6 +312,52 @@ def download_names_yaml_template(request):
     response = HttpResponse(payload, content_type="application/x-yaml; charset=utf-8")
     response["Content-Disposition"] = 'attachment; filename="plantilla_nombres.yaml"'
     return response
+
+
+@require_GET
+def theme_settings_page(request):
+    preference = _theme_preference_for_request(request)
+    effective_theme = DEFAULT_CHART_THEME.copy()
+    if preference:
+        effective_theme.update(preference.overrides or {})
+
+    form = ThemeCustomizationForm(initial=effective_theme)
+    return render(
+        request,
+        "analyzer_app/theme_settings.html",
+        {
+            **_build_common_context(request, "theme_settings"),
+            "theme_form": form,
+            "has_custom_theme": bool(preference),
+        },
+    )
+
+
+@require_POST
+def save_theme_settings(request):
+    form = ThemeCustomizationForm(request.POST)
+    if not form.is_valid():
+        return render(
+            request,
+            "analyzer_app/theme_settings.html",
+            {
+                **_build_common_context(request, "theme_settings"),
+                "theme_form": form,
+                "has_custom_theme": bool(_theme_preference_for_request(request)),
+            },
+            status=400,
+        )
+
+    _save_theme_preference_for_request(request, form.to_overrides())
+    messages.success(request, "Tema de gráficas guardado. Se aplicará en nuevas gráficas.")
+    return redirect("analyzer_app:theme_settings_page")
+
+
+@require_POST
+def reset_theme_settings(request):
+    _delete_theme_preference_for_request(request)
+    messages.success(request, "Tema restablecido a los valores por defecto.")
+    return redirect("analyzer_app:theme_settings_page")
 
 
 @require_GET
@@ -467,11 +562,18 @@ def github_deviation_page(request):
                     else None
                 )
 
+                # Use the same effective theme for all new charts generated in this request.
+                # This preserves visual consistency across the generated set.
+                request_theme = CustomizationManager.resolve_theme_for_request(request)
                 chart_payloads = [
                     {
                         "filename": "deviation_completed_vs_failed_pie.png",
                         "title": "Pie: Completed vs Failed",
-                        "payload": github_charts.plot_deviation_status_pie(completed_count, failed_count),
+                        "payload": github_charts.plot_deviation_status_pie(
+                            completed_count,
+                            failed_count,
+                            theme=request_theme,
+                        ),
                     },
                     {
                         "filename": "deviation_expected_vs_real_scatter.png",
@@ -480,6 +582,7 @@ def github_deviation_page(request):
                             points,
                             min_date=scatter_min_dt,
                             max_date=scatter_max_dt,
+                            theme=request_theme,
                         ),
                     },
                     {
@@ -491,6 +594,7 @@ def github_deviation_page(request):
                             points,
                             min_date=scatter_min_dt,
                             max_date=scatter_max_dt,
+                            theme=request_theme,
                         ),
                     },
                 ]
@@ -505,6 +609,7 @@ def github_deviation_page(request):
                             "owner": base_form.cleaned_data["owner"],
                             "repo": base_form.cleaned_data["repo"],
                             "source": "github_deviation",
+                            "chart_theme": request_theme,
                         },
                         finished_at=dj_timezone.now(),
                     )

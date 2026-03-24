@@ -4,6 +4,7 @@ import pandas as pd
 from django.conf import settings
 
 from analyzer_app.logic.clockify import charts as clockify_charts
+from analyzer_app.logic.common.chart_theme import build_effective_theme
 from analyzer_app.logic.github import charts as github_charts
 from analyzer_app.services import CHART_REGISTRY, safe_media_path
 
@@ -37,6 +38,7 @@ def _regenerate_clockify(job, chart_key: str, labels: dict[str, str]) -> None:
 
     df = pd.read_csv(csv_path)
     params = job.parameters or {}
+    theme = build_effective_theme(params.get("chart_theme") or {})
     weeks = int(params.get("weeks") or 1)
     ideal_pw = params.get("ideal_hours_per_week")
     min_pw = params.get("min_hours_per_week")
@@ -54,6 +56,7 @@ def _regenerate_clockify(job, chart_key: str, labels: dict[str, str]) -> None:
             save=True,
             show=False,
             labels=labels,
+            theme=theme,
         )
         return
 
@@ -67,6 +70,7 @@ def _regenerate_clockify(job, chart_key: str, labels: dict[str, str]) -> None:
             save=True,
             show=False,
             labels=labels,
+            theme=theme,
         )
         return
 
@@ -80,6 +84,8 @@ def _regenerate_github(job, chart_key: str, labels: dict[str, str]) -> None:
 
     output_dir = _job_output_dir(job)
     suffix = _github_suffix(job)
+    params = job.parameters or {}
+    theme = build_effective_theme(params.get("chart_theme") or {})
 
     if chart_key in {"github_issues_per_user", "github_avg_duration_per_user"}:
         summary_path = safe_media_path(f"{output_subdir}/issues_summary_per_user.csv")
@@ -104,6 +110,7 @@ def _regenerate_github(job, chart_key: str, labels: dict[str, str]) -> None:
                 save=True,
                 show=False,
                 labels=labels,
+                theme=theme,
             )
             return
 
@@ -114,6 +121,7 @@ def _regenerate_github(job, chart_key: str, labels: dict[str, str]) -> None:
             save=True,
             show=False,
             labels=labels,
+            theme=theme,
         )
         return
 
@@ -139,6 +147,7 @@ def _regenerate_github(job, chart_key: str, labels: dict[str, str]) -> None:
                 save=True,
                 show=False,
                 labels=labels,
+                theme=theme,
             )
             return
 
@@ -149,6 +158,7 @@ def _regenerate_github(job, chart_key: str, labels: dict[str, str]) -> None:
             save=True,
             show=False,
             labels=labels,
+            theme=theme,
         )
         return
 

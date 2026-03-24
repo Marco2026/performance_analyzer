@@ -1,0 +1,57 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}Personalizar tema{% endblock %}
+{% block page_title %}Personalización de gráficas{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>Colores y estilo</h2>
+  <p class="meta">Los cambios se aplican solo a nuevas gráficas. Las existentes no se modifican automáticamente.</p>
+
+  <form method="post" action="{% url 'analyzer_app:save_theme_settings' %}" class="form-stack">
+    {% csrf_token %}
+    {{ theme_form.non_field_errors }}
+
+    <div class="customization-grid">
+      <section class="customization-card">
+        <h4>Base del tema</h4>
+        <p>{{ theme_form.chart_bg_color.label_tag }}{{ theme_form.chart_bg_color }}{{ theme_form.chart_bg_color.errors }}</p>
+        <p>{{ theme_form.chart_text_color.label_tag }}{{ theme_form.chart_text_color }}{{ theme_form.chart_text_color.errors }}</p>
+        <p>{{ theme_form.chart_grid_color.label_tag }}{{ theme_form.chart_grid_color }}{{ theme_form.chart_grid_color.errors }}</p>
+        <p>{{ theme_form.chart_accent_color.label_tag }}{{ theme_form.chart_accent_color }}{{ theme_form.chart_accent_color.errors }}</p>
+        <p>{{ theme_form.chart_bar_radius.label_tag }}{{ theme_form.chart_bar_radius }}{{ theme_form.chart_bar_radius.errors }}</p>
+      </section>
+
+      <section class="customization-card">
+        <h4>Umbrales y desviación</h4>
+        <p>{{ theme_form.chart_threshold_ideal_color.label_tag }}{{ theme_form.chart_threshold_ideal_color }}{{ theme_form.chart_threshold_ideal_color.errors }}</p>
+        <p>{{ theme_form.chart_threshold_min_color.label_tag }}{{ theme_form.chart_threshold_min_color }}{{ theme_form.chart_threshold_min_color.errors }}</p>
+        <p>{{ theme_form.chart_deviation_completed_color.label_tag }}{{ theme_form.chart_deviation_completed_color }}{{ theme_form.chart_deviation_completed_color.errors }}</p>
+        <p>{{ theme_form.chart_deviation_failed_color.label_tag }}{{ theme_form.chart_deviation_failed_color }}{{ theme_form.chart_deviation_failed_color.errors }}</p>
+        <p>{{ theme_form.chart_deviation_reference_color.label_tag }}{{ theme_form.chart_deviation_reference_color }}{{ theme_form.chart_deviation_reference_color.errors }}</p>
+      </section>
+
+      <section class="customization-card">
+        <h4>Gráficas GitHub</h4>
+        <p>{{ theme_form.chart_color_issues.label_tag }}{{ theme_form.chart_color_issues }}{{ theme_form.chart_color_issues.errors }}</p>
+        <p>{{ theme_form.chart_color_duration.label_tag }}{{ theme_form.chart_color_duration }}{{ theme_form.chart_color_duration.errors }}</p>
+        <p>{{ theme_form.chart_color_sp_assigned.label_tag }}{{ theme_form.chart_color_sp_assigned }}{{ theme_form.chart_color_sp_assigned.errors }}</p>
+        <p>{{ theme_form.chart_color_sp_completed.label_tag }}{{ theme_form.chart_color_sp_completed }}{{ theme_form.chart_color_sp_completed.errors }}</p>
+      </section>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn" type="submit">Guardar tema</button>
+    </div>
+  </form>
+</section>
+
+<section class="card mt-4">
+  <h2>Restablecer</h2>
+  <p class="meta">Elimina tu personalización actual y vuelve a los valores por defecto definidos por la aplicación.</p>
+  <form method="post" action="{% url 'analyzer_app:reset_theme_settings' %}">
+    {% csrf_token %}
+    <button class="btn btn-danger" type="submit" {% if not has_custom_theme %}disabled{% endif %}>Reset to default</button>
+  </form>
+</section>
+{% endblock %}

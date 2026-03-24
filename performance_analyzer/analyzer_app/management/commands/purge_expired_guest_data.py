@@ -15,6 +15,7 @@ class Command(BaseCommand):
                 "Purged guest data: "
                 f"jobs={result['deleted_jobs']}, "
                 f"skipped_running={result['skipped_running_jobs']}, "
-                f"issue_states={result['deleted_issue_states']}"
+                f"issue_states={result['deleted_issue_states']}, "
+                f"theme_preferences={result['deleted_theme_preferences']}"
             )
         )

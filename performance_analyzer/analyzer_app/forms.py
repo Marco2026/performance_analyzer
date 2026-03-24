@@ -2,6 +2,8 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
 
+from analyzer_app.logic.common.chart_theme import DEFAULT_CHART_THEME
+
 
 def _chart_customization_fields(prefix: str, label: str) -> dict[str, forms.Field]:
     return {
@@ -150,3 +152,56 @@ class RegistrationForm(forms.Form):
             username=self.cleaned_data["username"],
             password=self.cleaned_data["password1"],
         )
+
+
+class ThemeCustomizationForm(forms.Form):
+    chart_bg_color = forms.CharField(label="Fondo", widget=forms.TextInput(attrs={"type": "color"}))
+    chart_text_color = forms.CharField(label="Texto", widget=forms.TextInput(attrs={"type": "color"}))
+    chart_grid_color = forms.CharField(label="Rejilla", widget=forms.TextInput(attrs={"type": "color"}))
+    chart_accent_color = forms.CharField(label="Acento", widget=forms.TextInput(attrs={"type": "color"}))
+    chart_deviation_completed_color = forms.CharField(
+        label="Desviación - Completed", widget=forms.TextInput(attrs={"type": "color"})
+    )
+    chart_deviation_failed_color = forms.CharField(
+        label="Desviación - Failed", widget=forms.TextInput(attrs={"type": "color"})
+    )
+    chart_deviation_reference_color = forms.CharField(
+        label="Desviación - Referencia", widget=forms.TextInput(attrs={"type": "color"})
+    )
+    chart_threshold_ideal_color = forms.CharField(
+        label="Umbral ideal", widget=forms.TextInput(attrs={"type": "color"})
+    )
+    chart_threshold_min_color = forms.CharField(
+        label="Umbral mínimo", widget=forms.TextInput(attrs={"type": "color"})
+    )
+    chart_color_issues = forms.CharField(label="Issues por usuario", widget=forms.TextInput(attrs={"type": "color"}))
+    chart_color_duration = forms.CharField(label="Duración media", widget=forms.TextInput(attrs={"type": "color"}))
+    chart_color_sp_assigned = forms.CharField(
+        label="Story points asignados", widget=forms.TextInput(attrs={"type": "color"})
+    )
+    chart_color_sp_completed = forms.CharField(
+        label="Story points completados", widget=forms.TextInput(attrs={"type": "color"})
+    )
+    chart_bar_radius = forms.FloatField(label="Radio de barras", min_value=0.0, max_value=1.0)
+
+    def clean(self):
+        cleaned = super().clean()
+        for key, value in cleaned.items():
+            if key == "chart_bar_radius":
+                continue
+            if not isinstance(value, str) or not value.startswith("#") or len(value) != 7:
+                self.add_error(key, "Color invalido")
+        return cleaned
+
+    def to_overrides(self) -> dict:
+        cleaned = self.cleaned_data
+        overrides: dict = {}
+        for key, default_value in DEFAULT_CHART_THEME.items():
+            value = cleaned.get(key)
+            if value is None:
+                continue
+            if key == "chart_bar_radius":
+                value = float(value)
+            if value != default_value:
+                overrides[key] = value
+        return overrides

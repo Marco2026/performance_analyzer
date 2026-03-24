@@ -3,44 +3,81 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import seaborn as sns
 
-CHART_BG_COLOR = "#daf0ee"
-CHART_TEXT_COLOR = "#2d4a47"
-CHART_GRID_COLOR = "#b0ccc9"
-CHART_ACCENT_COLOR = "#56dbc7"
-CHART_BAR_RADIUS = 0.3
-
-CHART_DEVIATION_COMPLETED_COLOR = "#2ebfa5"
-CHART_DEVIATION_FAILED_COLOR = "#eb6f89"
-CHART_DEVIATION_REFERENCE_COLOR = "#597178"
-
-CHART_THRESHOLD_IDEAL_COLOR = "#2ebfa5"
-CHART_THRESHOLD_MIN_COLOR = "#eb6f89"
-
-CHART_COLOR_ISSUES = "steelblue"
-CHART_COLOR_DURATION = "#008080"
-CHART_COLOR_SP_ASSIGNED = "#c77920"
-CHART_COLOR_SP_COMPLETED = "#2a7f62"
-
-CHART_STYLE = {
-    "figure.facecolor": CHART_BG_COLOR,
-    "axes.facecolor": CHART_BG_COLOR,
-    "axes.labelcolor": CHART_TEXT_COLOR,
-    "xtick.color": CHART_TEXT_COLOR,
-    "ytick.color": CHART_TEXT_COLOR,
-    "text.color": CHART_TEXT_COLOR,
-    "font.family": ["DejaVu Sans"],
+DEFAULT_CHART_THEME = {
+    "chart_bg_color": "#daf0ee",
+    "chart_text_color": "#2d4a47",
+    "chart_grid_color": "#b0ccc9",
+    "chart_accent_color": "#56dbc7",
+    "chart_bar_radius": 0.3,
+    "chart_deviation_completed_color": "#2ebfa5",
+    "chart_deviation_failed_color": "#eb6f89",
+    "chart_deviation_reference_color": "#597178",
+    "chart_threshold_ideal_color": "#2ebfa5",
+    "chart_threshold_min_color": "#eb6f89",
+    "chart_color_issues": "steelblue",
+    "chart_color_duration": "#008080",
+    "chart_color_sp_assigned": "#c77920",
+    "chart_color_sp_completed": "#2a7f62",
 }
 
+CHART_BG_COLOR = DEFAULT_CHART_THEME["chart_bg_color"]
+CHART_TEXT_COLOR = DEFAULT_CHART_THEME["chart_text_color"]
+CHART_GRID_COLOR = DEFAULT_CHART_THEME["chart_grid_color"]
+CHART_ACCENT_COLOR = DEFAULT_CHART_THEME["chart_accent_color"]
+CHART_BAR_RADIUS = DEFAULT_CHART_THEME["chart_bar_radius"]
+CHART_DEVIATION_COMPLETED_COLOR = DEFAULT_CHART_THEME["chart_deviation_completed_color"]
+CHART_DEVIATION_FAILED_COLOR = DEFAULT_CHART_THEME["chart_deviation_failed_color"]
+CHART_DEVIATION_REFERENCE_COLOR = DEFAULT_CHART_THEME["chart_deviation_reference_color"]
+CHART_THRESHOLD_IDEAL_COLOR = DEFAULT_CHART_THEME["chart_threshold_ideal_color"]
+CHART_THRESHOLD_MIN_COLOR = DEFAULT_CHART_THEME["chart_threshold_min_color"]
+CHART_COLOR_ISSUES = DEFAULT_CHART_THEME["chart_color_issues"]
+CHART_COLOR_DURATION = DEFAULT_CHART_THEME["chart_color_duration"]
+CHART_COLOR_SP_ASSIGNED = DEFAULT_CHART_THEME["chart_color_sp_assigned"]
+CHART_COLOR_SP_COMPLETED = DEFAULT_CHART_THEME["chart_color_sp_completed"]
 
-def apply_common_axes_style(ax, with_y_grid: bool = False) -> None:
-    ax.set_facecolor(CHART_BG_COLOR)
+
+def build_effective_theme(overrides: dict | None = None) -> dict:
+    overrides = overrides or {}
+    result = DEFAULT_CHART_THEME.copy()
+    for key, value in overrides.items():
+        if key not in result:
+            continue
+        if key == "chart_bar_radius":
+            try:
+                result[key] = float(value)
+            except (TypeError, ValueError):
+                continue
+        elif isinstance(value, str) and value.strip():
+            result[key] = value.strip()
+    return result
+
+
+def build_matplotlib_style(theme: dict | None = None) -> dict:
+    effective = build_effective_theme(theme)
+    return {
+        "figure.facecolor": effective["chart_bg_color"],
+        "axes.facecolor": effective["chart_bg_color"],
+        "axes.labelcolor": effective["chart_text_color"],
+        "xtick.color": effective["chart_text_color"],
+        "ytick.color": effective["chart_text_color"],
+        "text.color": effective["chart_text_color"],
+        "font.family": ["DejaVu Sans"],
+    }
+
+
+CHART_STYLE = build_matplotlib_style()
+
+
+def apply_common_axes_style(ax, with_y_grid: bool = False, theme: dict | None = None) -> None:
+    effective = build_effective_theme(theme)
+    ax.set_facecolor(effective["chart_bg_color"])
     if with_y_grid:
-        ax.yaxis.grid(True, color=CHART_GRID_COLOR, linewidth=0.7, linestyle="--", alpha=0.8)
+        ax.yaxis.grid(True, color=effective["chart_grid_color"], linewidth=0.7, linestyle="--", alpha=0.8)
     ax.set_axisbelow(True)
     for spine in ["top", "right"]:
         ax.spines[spine].set_visible(False)
-    ax.spines["left"].set_color(CHART_GRID_COLOR)
-    ax.spines["bottom"].set_color(CHART_GRID_COLOR)
+    ax.spines["left"].set_color(effective["chart_grid_color"])
+    ax.spines["bottom"].set_color(effective["chart_grid_color"])
     ax.tick_params(length=0)
 
 
@@ -53,11 +90,12 @@ def apply_date_axes_style(ax) -> None:
     ax.yaxis.set_major_formatter(formatter)
 
 
-def style_legend_title(legend, *, fontsize: int = 11) -> None:
+def style_legend_title(legend, *, fontsize: int = 11, theme: dict | None = None) -> None:
+    effective = build_effective_theme(theme)
     if legend and legend.get_title():
         plt.setp(
             legend.get_title(),
-            color=CHART_TEXT_COLOR,
+            color=effective["chart_text_color"],
             fontsize=fontsize,
             fontweight="bold",
         )
