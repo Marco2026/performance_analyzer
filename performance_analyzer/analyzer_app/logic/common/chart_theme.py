@@ -124,15 +124,18 @@ def add_rounded_bars(
     x_pixels_per_data = bbox.width / x_span
     y_pixels_per_data = bbox.height / y_span
     mutation_aspect = x_pixels_per_data / max(y_pixels_per_data, 1e-6)
-    mutation_aspect = min(max(mutation_aspect, 0.5), 8.0)
+    mutation_aspect = min(max(mutation_aspect, 0.5), 80.0)
 
     for idx, (value, bar_color) in enumerate(zip(values, colors)):
-        pad = radius * 0.15
+        bar_height = max(float(value), 0.0)
+        # Bound rounding so short bars don't deform and long bars keep smooth corners.
+        rounding_size = min(radius, max(bar_height * 0.35, radius * 0.45))
+        pad = min(bar_width * 0.2, radius * 0.15)
         rounded_bar = mpatches.FancyBboxPatch(
             (idx - bar_width / 2 + pad, 0),
             bar_width - 2 * pad,
             value,
-            boxstyle=f"round,pad=0,rounding_size={radius}",
+            boxstyle=f"round,pad=0,rounding_size={rounding_size}",
             facecolor=bar_color,
             edgecolor=edgecolor,
             linewidth=linewidth,
