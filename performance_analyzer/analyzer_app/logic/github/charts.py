@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 import io
 import statistics
 
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 
 from ..common.bar_renderer import BarChartConfig, HorizontalLineSpec, render_bar_chart
@@ -117,8 +118,22 @@ def plot_deviation_status_pie(completed_count: int, failed_count: int, theme: di
             textprops={"color": effective_theme["chart_text_color"], "fontsize": 11, "fontweight": "bold"},
         )
         for pct_text in pct_texts:
-            pct_text.set_fontsize(10)
+            pct_text.set_fontsize(11)
             pct_text.set_fontweight("bold")
+
+        if completed_count > 0 and len(pct_texts) > 0:
+            pct_texts[0].set_path_effects(
+                [
+                    pe.withStroke(linewidth=2.2, foreground="black"),
+                ]
+            )
+
+        if failed_count > 0 and len(pct_texts) > 1:
+            pct_texts[1].set_path_effects(
+                [
+                    pe.withStroke(linewidth=2.2, foreground="black"),
+                ]
+            )
 
         _pie_legend(ax, wedges, labels, effective_theme)
         ax.set_title(
@@ -156,7 +171,7 @@ def plot_deviation_scatter(
         failed_x = [expected for expected, _, status in points if status == "failed"]
         failed_y = [actual for _, actual, status in points if status == "failed"]
 
-        marker_size = 64
+        marker_size = 78
         if completed_x:
             ax.scatter(
                 completed_x,
@@ -188,7 +203,6 @@ def plot_deviation_scatter(
             linestyle="--",
             color=effective_theme["chart_deviation_reference_color"],
             linewidth=1.8,
-            label="y = x",
             zorder=2,
         )
         ax.set_xlim(lower, upper)
@@ -248,14 +262,28 @@ def plot_deviation_combined(
             startangle=90,
             pctdistance=0.72,
             wedgeprops={"edgecolor": "white", "linewidth": 2, "joinstyle": "round"},
-            textprops={"color": effective_theme["chart_text_color"], "fontsize": 10, "fontweight": "bold"},
+            textprops={"color": effective_theme["chart_text_color"], "fontsize": 11, "fontweight": "bold"},
         )
         for pct_text in pct_texts:
-            pct_text.set_fontsize(9)
+            pct_text.set_fontsize(15)
             pct_text.set_fontweight("bold")
+
+        if completed_count > 0 and len(pct_texts) > 0:
+            pct_texts[0].set_path_effects(
+                [
+                    pe.withStroke(linewidth=2.2, foreground="black"),
+                ]
+            )
+
+        if failed_count > 0 and len(pct_texts) > 1:
+            pct_texts[1].set_path_effects(
+                [
+                    pe.withStroke(linewidth=2.2, foreground="black"),
+                ]
+            )
         _pie_legend(ax1, wedges, labels, effective_theme)
         ax1.set_title(
-            "Completed vs Failed",
+            "Deadlines completados",
             fontsize=14,
             fontweight="bold",
             pad=14,
@@ -269,7 +297,7 @@ def plot_deviation_combined(
         failed_x = [expected for expected, _, status in points if status == "failed"]
         failed_y = [actual for _, actual, status in points if status == "failed"]
 
-        marker_size = 60
+        marker_size = 200
         if completed_x:
             ax2.scatter(
                 completed_x,
@@ -301,13 +329,12 @@ def plot_deviation_combined(
             linestyle="--",
             color=effective_theme["chart_deviation_reference_color"],
             linewidth=1.8,
-            label="y = x",
             zorder=2,
         )
         ax2.set_xlim(lower, upper)
         ax2.set_ylim(lower, upper)
         ax2.set_title(
-            "Fecha real vs fecha objetivo",
+            "Fecha real de cierre vs. Fecha objetivo",
             fontsize=14,
             fontweight="bold",
             pad=14,
