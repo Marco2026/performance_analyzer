@@ -87,17 +87,41 @@ def _regenerate_github(job, chart_key: str, labels: dict[str, str]) -> None:
     params = job.parameters or {}
     theme = build_effective_theme(params.get("chart_theme") or {})
 
-    if chart_key in {"github_issues_per_user", "github_avg_duration_per_user"}:
+    if chart_key in {
+        "github_issues_per_user",
+        "github_avg_duration_per_user",
+        "github_avg_lead_time_per_user",
+        "github_avg_cycle_time_per_user",
+    }:
         summary_path = safe_media_path(f"{output_subdir}/issues_summary_per_user.csv")
         if not summary_path.exists():
             raise ChartRegenerationError("No existe dataset de GitHub para regenerar")
 
         summary_df = pd.read_csv(summary_path)
+
+        def _lead_value(row):
+            if "avg_lead_time_days" in row:
+                return float(row["avg_lead_time_days"])
+            return float(row.get("avg_duration_days", 0.0))
+
+        def _total_lead_value(row):
+            if "total_lead_time_days" in row:
+                return float(row["total_lead_time_days"])
+            return float(row.get("total_duration_days", 0.0))
+
+        def _cycle_value(row):
+            return float(row.get("avg_cycle_time_days", 0.0))
+
+        def _total_cycle_value(row):
+            return float(row.get("total_cycle_time_days", 0.0))
+
         summary = {
             str(row["user"]): {
                 "num_issues": int(row["num_issues"]),
-                "avg_duration_days": float(row["avg_duration_days"]),
-                "total_duration_days": float(row["total_duration_days"]),
+                "avg_lead_time_days": _lead_value(row),
+                "total_lead_time_days": _total_lead_value(row),
+                "avg_cycle_time_days": _cycle_value(row),
+                "total_cycle_time_days": _total_cycle_value(row),
             }
             for _, row in summary_df.iterrows()
         }
@@ -114,8 +138,52 @@ def _regenerate_github(job, chart_key: str, labels: dict[str, str]) -> None:
             )
             return
 
-        github_charts.plot_avg_duration_per_user(
-            data={user: values["avg_duration_days"] for user, values in summary.items()},
+        if chart_key == "github_avg_cycle_time_per_user":
+            github_charts.plot_avg_cycle_time_per_user(
+                data={user: values["avg_cycle_time_days"] for user, values in summary.items()},
+                output_dir=output_dir,
+                title_suffix=suffix,
+                save=True,
+                show=False,
+                labels=labels,
+                theme=theme,
+            )
+            return
+
+        if chart_key == "github_avg_duration_per_user":
+            github_charts.plot_avg_duration_per_user(
+                data={user: values["avg_lead_time_days"] for user, values in summary.items()},
+                output_dir=output_dir,
+                title_suffix=suffix,
+                save=True,
+                show=False,
+                labels=labels,
+                theme=theme,
+            )
+            return
+
+        github_charts.plot_avg_lead_time_per_user(
+            data={user: values["avg_lead_time_days"] for user, values in summary.items()},
+            output_dir=output_dir,
+            title_suffix=suffix,
+            save=True,
+            show=False,
+            labels=labels,
+            theme=theme,
+        )
+        return
+
+    if chart_key == "github_performance_per_user":
+        summary_path = safe_media_path(f"{output_subdir}/issues_performance_summary_per_user.csv")
+        if not summary_path.exists():
+            raise ChartRegenerationError("No existe dataset de rendimiento para regenerar")
+
+        summary_df = pd.read_csv(summary_path)
+        github_charts.plot_performance_per_user(
+            data={
+                str(row["user"]): float(row["performance_sp_per_day"])
+                for _, row in summary_df.iterrows()
+            },
             output_dir=output_dir,
             title_suffix=suffix,
             save=True,

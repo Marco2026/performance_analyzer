@@ -55,7 +55,13 @@ def render_bar_chart(
     effective_theme = build_effective_theme(theme)
 
     max_val = max(vals)
-    y_max = max(max_val * 1.18, 1)
+    if max_val <= 0:
+        y_max = 1
+    elif max_val < 1:
+        # Keep fractional metrics (e.g., SP/day) visually legible.
+        y_max = max(max_val * 1.15, 0.08)
+    else:
+        y_max = max_val * 1.18
 
     with plt.rc_context(build_matplotlib_style(effective_theme)):
         fig, ax = plt.subplots(figsize=(max(8, len(users) * 0.9), 6))
@@ -99,7 +105,7 @@ def render_bar_chart(
         if has_lines:
             ax.legend(loc="upper left", frameon=False, fontsize=config.legend_fontsize)
 
-        label_offset = max(y_max * 0.02, 0.05)
+        label_offset = max(y_max * 0.02, 0.02)
         for idx, value in enumerate(vals):
             ax.text(
                 idx,

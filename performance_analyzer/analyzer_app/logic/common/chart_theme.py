@@ -15,7 +15,9 @@ DEFAULT_CHART_THEME = {
     "chart_threshold_ideal_color": "#8FF594",
     "chart_threshold_min_color": "#eb6f89",
     "chart_color_issues": "#daf0ee",
-    "chart_color_duration": "#56dbc7",
+    "chart_color_lead_time": "#56dbc7",
+    "chart_color_cycle_time": "#bde7e2",
+    "chart_color_performance": "#56dbc7",
     "chart_color_sp_assigned": "#daf0ee",
     "chart_color_sp_completed": "#56dbc7",
 }
@@ -31,7 +33,9 @@ CHART_DEVIATION_REFERENCE_COLOR = DEFAULT_CHART_THEME["chart_deviation_reference
 CHART_THRESHOLD_IDEAL_COLOR = DEFAULT_CHART_THEME["chart_threshold_ideal_color"]
 CHART_THRESHOLD_MIN_COLOR = DEFAULT_CHART_THEME["chart_threshold_min_color"]
 CHART_COLOR_ISSUES = DEFAULT_CHART_THEME["chart_color_issues"]
-CHART_COLOR_DURATION = DEFAULT_CHART_THEME["chart_color_duration"]
+CHART_COLOR_LEAD_TIME = DEFAULT_CHART_THEME["chart_color_lead_time"]
+CHART_COLOR_CYCLE_TIME = DEFAULT_CHART_THEME["chart_color_cycle_time"]
+CHART_COLOR_PERFORMANCE = DEFAULT_CHART_THEME["chart_color_performance"]
 CHART_COLOR_SP_ASSIGNED = DEFAULT_CHART_THEME["chart_color_sp_assigned"]
 CHART_COLOR_SP_COMPLETED = DEFAULT_CHART_THEME["chart_color_sp_completed"]
 
@@ -124,7 +128,7 @@ def add_rounded_bars(
     x_pixels_per_data = bbox.width / x_span
     y_pixels_per_data = bbox.height / y_span
     mutation_aspect = x_pixels_per_data / max(y_pixels_per_data, 1e-6)
-    mutation_aspect = min(max(mutation_aspect, 0.5), 80.0)
+    mutation_aspect = min(max(mutation_aspect, 0.1), 80.0)
 
     for idx, (value, bar_color) in enumerate(zip(values, colors)):
         bar_height = max(float(value), 0.0)

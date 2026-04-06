@@ -31,3 +31,8 @@ class AnalyzerViewsTests(TestCase):
         response = self.client.get(reverse("analyzer_app:job_status", args=[job.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["id"], job.pk)
+
+    def test_github_performance_page_loads(self):
+        response = self.client.get(reverse("analyzer_app:github_performance_page"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Rendimiento")

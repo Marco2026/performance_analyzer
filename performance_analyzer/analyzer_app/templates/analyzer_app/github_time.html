@@ -1,13 +1,13 @@
 {% extends "analyzer_app/base.html" %}
 
-{% block title %}GitHub - Tiempo{% endblock %}
-{% block page_title %}GitHub: Cálculos de tiempo{% endblock %}
+{% block title %}GitHub - Lead y Cycle Time{% endblock %}
+{% block page_title %}GitHub: Lead Time y Cycle Time{% endblock %}
 
 {% block content %}
 <form class="form-stack" action="{% url 'analyzer_app:run_github_time' %}" method="post" enctype="multipart/form-data">
   {% csrf_token %}
   <section class="card">
-    <h2>Nuevo análisis de GitHub (Tiempo)</h2>
+    <h2>Nuevo análisis de GitHub (Lead/Cycle Time)</h2>
     <p>{{ github_form.token.label_tag }}{{ github_form.token }}</p>
     <p>{{ github_form.owner.label_tag }}{{ github_form.owner }}</p>
     <p>{{ github_form.repo.label_tag }}{{ github_form.repo }}</p>
@@ -22,7 +22,7 @@
     </p>
 
     <div class="form-actions">
-      <button class="btn" type="submit">Ejecutar análisis de tiempo</button>
+      <button class="btn" type="submit">Ejecutar análisis de Lead/Cycle Time</button>
     </div>
   </section>
 
@@ -39,17 +39,24 @@
       </section>
 
       <section class="customization-card">
-        <h4>Gráfica duración media</h4>
-        <p>{{ github_form.github_avg_duration_per_user_title.label_tag }}{{ github_form.github_avg_duration_per_user_title }}</p>
-        <p>{{ github_form.github_avg_duration_per_user_xlabel.label_tag }}{{ github_form.github_avg_duration_per_user_xlabel }}</p>
-        <p>{{ github_form.github_avg_duration_per_user_ylabel.label_tag }}{{ github_form.github_avg_duration_per_user_ylabel }}</p>
+        <h4>Gráfica Lead Time medio</h4>
+        <p>{{ github_form.github_avg_lead_time_per_user_title.label_tag }}{{ github_form.github_avg_lead_time_per_user_title }}</p>
+        <p>{{ github_form.github_avg_lead_time_per_user_xlabel.label_tag }}{{ github_form.github_avg_lead_time_per_user_xlabel }}</p>
+        <p>{{ github_form.github_avg_lead_time_per_user_ylabel.label_tag }}{{ github_form.github_avg_lead_time_per_user_ylabel }}</p>
+      </section>
+
+      <section class="customization-card">
+        <h4>Gráfica Cycle Time medio</h4>
+        <p>{{ github_form.github_avg_cycle_time_per_user_title.label_tag }}{{ github_form.github_avg_cycle_time_per_user_title }}</p>
+        <p>{{ github_form.github_avg_cycle_time_per_user_xlabel.label_tag }}{{ github_form.github_avg_cycle_time_per_user_xlabel }}</p>
+        <p>{{ github_form.github_avg_cycle_time_per_user_ylabel.label_tag }}{{ github_form.github_avg_cycle_time_per_user_ylabel }}</p>
       </section>
     </div>
   </section>
 </form>
 
 <section class="card mt-4">
-  <h2>Gráficas recientes de tiempo</h2>
+  <h2>Gráficas recientes de Lead/Cycle Time</h2>
   {% for item in recent_jobs %}
     <div class="mb-4">
       <p class="meta">Job #{{ item.job.id }} - <span class="badge {{ item.job.status }}">{{ item.job.status }}</span> - {{ item.job.created_at }}</p>
@@ -76,7 +83,7 @@
       </div>
     </div>
   {% empty %}
-    <p class="empty-state">Aún no hay gráficas de tiempo generadas.</p>
+    <p class="empty-state">Aún no hay gráficas de Lead/Cycle Time generadas.</p>
   {% endfor %}
 </section>
 {% endblock %}

@@ -389,7 +389,7 @@ def plot_avg_duration_per_user(
 ) -> str | None:
     effective_theme = build_effective_theme(theme)
     labels = labels or {}
-    title = labels.get("title") or f"Duracion media de issues por persona (dias){title_suffix}"
+    title = labels.get("title") or f"Lead Time medio por persona (dias){title_suffix}"
     return _bar_chart(
         values=data,
         xlabel=labels.get("xlabel") or "Usuario",
@@ -397,7 +397,85 @@ def plot_avg_duration_per_user(
         title=title,
         filename="avg_duration_per_user.png",
         output_dir=output_dir,
-        color=effective_theme["chart_color_duration"],
+        color=effective_theme["chart_color_lead_time"],
+        save=save,
+        show=show,
+        theme=effective_theme,
+    )
+
+
+def plot_avg_lead_time_per_user(
+    data: dict[str, float],
+    output_dir: str,
+    title_suffix: str,
+    save: bool,
+    show: bool,
+    labels: dict | None = None,
+    theme: dict | None = None,
+) -> str | None:
+    effective_theme = build_effective_theme(theme)
+    labels = labels or {}
+    title = labels.get("title") or f"Lead Time medio por persona (dias){title_suffix}"
+    return _bar_chart(
+        values=data,
+        xlabel=labels.get("xlabel") or "Usuario",
+        ylabel=labels.get("ylabel") or "Dias (media)",
+        title=title,
+        filename="avg_lead_time_per_user.png",
+        output_dir=output_dir,
+        color=effective_theme["chart_color_lead_time"],
+        save=save,
+        show=show,
+        theme=effective_theme,
+    )
+
+
+def plot_avg_cycle_time_per_user(
+    data: dict[str, float],
+    output_dir: str,
+    title_suffix: str,
+    save: bool,
+    show: bool,
+    labels: dict | None = None,
+    theme: dict | None = None,
+) -> str | None:
+    effective_theme = build_effective_theme(theme)
+    labels = labels or {}
+    title = labels.get("title") or f"Cycle Time medio por persona (dias){title_suffix}"
+    return _bar_chart(
+        values=data,
+        xlabel=labels.get("xlabel") or "Usuario",
+        ylabel=labels.get("ylabel") or "Dias (media)",
+        title=title,
+        filename="avg_cycle_time_per_user.png",
+        output_dir=output_dir,
+        color=effective_theme["chart_color_cycle_time"],
+        save=save,
+        show=show,
+        theme=effective_theme,
+    )
+
+
+def plot_performance_per_user(
+    data: dict[str, float],
+    output_dir: str,
+    title_suffix: str,
+    save: bool,
+    show: bool,
+    labels: dict | None = None,
+    theme: dict | None = None,
+) -> str | None:
+    effective_theme = build_effective_theme(theme)
+    labels = labels or {}
+    title = labels.get("title") or f"Rendimiento por persona (SP/dia){title_suffix}"
+    return _bar_chart(
+        values=data,
+        xlabel=labels.get("xlabel") or "Usuario",
+        ylabel=labels.get("ylabel") or "SP por dia",
+        title=title,
+        filename="performance_per_user.png",
+        output_dir=output_dir,
+        color=effective_theme["chart_color_performance"],
         save=save,
         show=show,
         theme=effective_theme,
@@ -557,6 +635,7 @@ def plot_story_points_assigned_vs_completed(
 def plot_all(
     summary: dict[str, dict],
     story_points_summary: dict[str, dict[str, float]] | None,
+    performance_summary: dict[str, dict[str, float]] | None,
     output_dir: str,
     title_suffix: str,
     save: bool,
@@ -566,13 +645,18 @@ def plot_all(
 ) -> list[str]:
     customizations = customizations or {}
     num_issues = {user: values["num_issues"] for user, values in summary.items()}
-    avg_duration = {user: values["avg_duration_days"] for user, values in summary.items()}
+    avg_lead_time = {user: values["avg_lead_time_days"] for user, values in summary.items()}
+    avg_cycle_time = {user: values["avg_cycle_time_days"] for user, values in summary.items()}
     story_points_summary = story_points_summary or {}
+    performance_summary = performance_summary or {}
     sp_assigned = {
         user: values["assigned_story_points"] for user, values in story_points_summary.items()
     }
     sp_completed = {
         user: values["completed_story_points"] for user, values in story_points_summary.items()
+    }
+    performance = {
+        user: values["performance_sp_per_day"] for user, values in performance_summary.items()
     }
 
     paths = []
@@ -586,13 +670,22 @@ def plot_all(
             labels=customizations.get("github_issues_per_user"),
             theme=theme,
         ),
-        plot_avg_duration_per_user(
-            avg_duration,
+        plot_avg_lead_time_per_user(
+            avg_lead_time,
             output_dir,
             title_suffix,
             save,
             show,
-            labels=customizations.get("github_avg_duration_per_user"),
+            labels=customizations.get("github_avg_lead_time_per_user"),
+            theme=theme,
+        ),
+        plot_avg_cycle_time_per_user(
+            avg_cycle_time,
+            output_dir,
+            title_suffix,
+            save,
+            show,
+            labels=customizations.get("github_avg_cycle_time_per_user"),
             theme=theme,
         ),
         plot_story_points_assigned(
@@ -621,6 +714,15 @@ def plot_all(
             save,
             show,
             labels=customizations.get("github_story_points_assigned_vs_completed_per_user"),
+            theme=theme,
+        ),
+        plot_performance_per_user(
+            performance,
+            output_dir,
+            title_suffix,
+            save,
+            show,
+            labels=customizations.get("github_performance_per_user"),
             theme=theme,
         ),
     ]:

@@ -30,6 +30,18 @@ CHART_REGISTRY = {
         "filename": "issues_per_user.png",
         "service": "github",
     },
+    "github_avg_lead_time_per_user": {
+        "filename": "avg_lead_time_per_user.png",
+        "service": "github",
+    },
+    "github_avg_cycle_time_per_user": {
+        "filename": "avg_cycle_time_per_user.png",
+        "service": "github",
+    },
+    "github_performance_per_user": {
+        "filename": "performance_per_user.png",
+        "service": "github",
+    },
     "github_avg_duration_per_user": {
         "filename": "avg_duration_per_user.png",
         "service": "github",
@@ -105,7 +117,14 @@ def _infer_service_from_name(filename: str) -> str:
     lower = filename.lower()
     if lower.startswith("clockify_"):
         return "clockify"
-    if "issues" in lower or "duration" in lower or "story_points" in lower:
+    if (
+        "issues" in lower
+        or "duration" in lower
+        or "lead_time" in lower
+        or "cycle_time" in lower
+        or "story_points" in lower
+        or "performance" in lower
+    ):
         return "github"
     return ""
 

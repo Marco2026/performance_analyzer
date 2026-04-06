@@ -50,7 +50,7 @@ class GitHubAnalyzer(BaseAnalyzer):
 
     def process(self) -> None:
         if not self._data:
-            self._processed = {"time": {}, "story_points": {}}
+            self._processed = {"time": {}, "story_points": {}, "performance": {}}
             return
 
         cfg = self.config["github"]
@@ -61,19 +61,25 @@ class GitHubAnalyzer(BaseAnalyzer):
         if mapping:
             for issue in self._data:
                 issue["assignees"] = [mapping.get(user, user) for user in issue["assignees"]]
+                cycle_split = issue.get("cycle_time_days_by_user") or {}
+                if cycle_split:
+                    issue["cycle_time_days_by_user"] = {
+                        mapping.get(user, user): value for user, value in cycle_split.items()
+                    }
+                sp_split = issue.get("story_points_by_cycle_user") or {}
+                if sp_split:
+                    issue["story_points_by_cycle_user"] = {
+                        mapping.get(user, user): value for user, value in sp_split.items()
+                    }
 
         time_summary = selector.summary_per_user(self._data)
         story_points_summary = selector.story_points_per_user(self._data)
-
-        if mapping:
-            time_summary = {mapping.get(user, user): values for user, values in time_summary.items()}
-            story_points_summary = {
-                mapping.get(user, user): values for user, values in story_points_summary.items()
-            }
+        performance_summary = selector.performance_per_user(self._data)
 
         self._processed = {
             "time": time_summary,
             "story_points": story_points_summary,
+            "performance": performance_summary,
         }
 
     def export(self) -> None:
@@ -84,7 +90,15 @@ class GitHubAnalyzer(BaseAnalyzer):
         with open(detail_path, "w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(
                 handle,
-                fieldnames=["issue_number", "title", "assignees", "status", "story_points", "duration_days"],
+                fieldnames=[
+                    "issue_number",
+                    "title",
+                    "assignees",
+                    "status",
+                    "story_points",
+                    "lead_time_days",
+                    "cycle_time_days",
+                ],
             )
             writer.writeheader()
             for issue in self._data:
@@ -95,7 +109,8 @@ class GitHubAnalyzer(BaseAnalyzer):
                         "assignees": ",".join(issue["assignees"]),
                         "status": issue["status"],
                         "story_points": issue.get("story_points", ""),
-                        "duration_days": round(issue["duration_days"], 2),
+                        "lead_time_days": round(float(issue.get("lead_time_days") or 0.0), 2),
+                        "cycle_time_days": round(float(issue.get("cycle_time_days") or 0.0), 2),
                     }
                 )
 
@@ -103,7 +118,14 @@ class GitHubAnalyzer(BaseAnalyzer):
         with open(summary_path, "w", newline="", encoding="utf-8") as handle:
             writer = csv.DictWriter(
                 handle,
-                fieldnames=["user", "num_issues", "avg_duration_days", "total_duration_days"],
+                fieldnames=[
+                    "user",
+                    "num_issues",
+                    "avg_lead_time_days",
+                    "total_lead_time_days",
+                    "avg_cycle_time_days",
+                    "total_cycle_time_days",
+                ],
             )
             writer.writeheader()
             for user, values in self._processed["time"].items():
@@ -119,8 +141,26 @@ class GitHubAnalyzer(BaseAnalyzer):
             for user, values in self._processed["story_points"].items():
                 writer.writerow({"user": user, **values})
 
+        performance_path = os.path.join(output_dir, "issues_performance_summary_per_user.csv")
+        with open(performance_path, "w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(
+                handle,
+                fieldnames=[
+                    "user",
+                    "completed_story_points_for_performance",
+                    "total_cycle_time_days_for_performance",
+                    "performance_sp_per_day",
+                    "completed_without_story_points",
+                ],
+            )
+            writer.writeheader()
+            for user, values in self._processed["performance"].items():
+                writer.writerow({"user": user, **values})
+
     def chart(self) -> None:
-        if not self._processed or (not self._processed["time"] and not self._processed["story_points"]):
+        if not self._processed or (
+            not self._processed["time"] and not self._processed["story_points"] and not self._processed["performance"]
+        ):
             return
 
         cfg = self.config["github"]
@@ -135,6 +175,7 @@ class GitHubAnalyzer(BaseAnalyzer):
         charts.plot_all(
             summary=self._processed["time"],
             story_points_summary=self._processed["story_points"],
+            performance_summary=self._processed["performance"],
             output_dir=output_dir,
             title_suffix=suffix,
             save=chart_cfg.get("save", True),

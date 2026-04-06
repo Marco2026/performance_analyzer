@@ -55,13 +55,28 @@ for _field_name, _field in _chart_customization_fields(
     GitHubTimeRunForm.base_fields[_field_name] = _field
 
 for _field_name, _field in _chart_customization_fields(
-    "github_avg_duration_per_user", "Grafica duracion media"
+    "github_avg_lead_time_per_user", "Grafica Lead Time medio"
+).items():
+    GitHubTimeRunForm.base_fields[_field_name] = _field
+
+for _field_name, _field in _chart_customization_fields(
+    "github_avg_cycle_time_per_user", "Grafica Cycle Time medio"
 ).items():
     GitHubTimeRunForm.base_fields[_field_name] = _field
 
 
 class GitHubStoryPointsRunForm(GitHubTimeRunForm):
     pass
+
+
+class GitHubPerformanceRunForm(GitHubTimeRunForm):
+    pass
+
+
+for _field_name, _field in _chart_customization_fields(
+    "github_performance_per_user", "Grafica rendimiento (SP por dia)"
+).items():
+    GitHubPerformanceRunForm.base_fields[_field_name] = _field
 
 
 for _field_name, _field in _chart_customization_fields(
@@ -180,7 +195,9 @@ class ThemeCustomizationForm(forms.Form):
         label="Umbral mínimo", widget=forms.TextInput(attrs={"type": "color"})
     )
     chart_color_issues = forms.CharField(label="Issues por usuario", widget=forms.TextInput(attrs={"type": "color"}))
-    chart_color_duration = forms.CharField(label="Duración media", widget=forms.TextInput(attrs={"type": "color"}))
+    chart_color_lead_time = forms.CharField(label="Lead Time", widget=forms.TextInput(attrs={"type": "color"}))
+    chart_color_cycle_time = forms.CharField(label="Cycle Time", widget=forms.TextInput(attrs={"type": "color"}))
+    chart_color_performance = forms.CharField(label="Rendimiento", widget=forms.TextInput(attrs={"type": "color"}))
     chart_color_sp_assigned = forms.CharField(
         label="Story points asignados", widget=forms.TextInput(attrs={"type": "color"})
     )

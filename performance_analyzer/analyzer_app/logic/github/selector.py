@@ -2,27 +2,52 @@ from collections import defaultdict
 from datetime import datetime
 
 
-def _build_user_map(issues: list[dict]) -> dict[str, list[float]]:
+def _build_lead_time_map(issues: list[dict]) -> dict[str, list[float]]:
     user_map: dict[str, list[float]] = defaultdict(list)
     for issue in issues:
-        assignees = issue["assignees"]
-        if not assignees:
+        assignees = issue.get("assignees") or []
+        cycle_split = issue.get("cycle_time_days_by_user") or {}
+
+        if issue.get("status") == "closed" and cycle_split:
+            effective_assignees = sorted(str(user) for user in cycle_split.keys())
+        else:
+            effective_assignees = [str(user) for user in assignees]
+
+        if not effective_assignees:
             continue
-        split_duration = issue["duration_days"] / len(assignees)
-        for login in assignees:
-            user_map[login].append(split_duration)
+        split_lead_time = float(issue.get("lead_time_days") or 0.0) / len(effective_assignees)
+        for login in effective_assignees:
+            user_map[login].append(split_lead_time)
+    return user_map
+
+
+def _build_cycle_time_map(issues: list[dict]) -> dict[str, list[float]]:
+    user_map: dict[str, list[float]] = defaultdict(list)
+    for issue in issues:
+        cycle_split = issue.get("cycle_time_days_by_user") or {}
+        for login, cycle_days in cycle_split.items():
+            user_map[str(login)].append(float(cycle_days))
     return user_map
 
 
 def summary_per_user(issues: list[dict]) -> dict[str, dict]:
-    user_map = _build_user_map(issues)
+    lead_map = _build_lead_time_map(issues)
+    cycle_map = _build_cycle_time_map(issues)
+    users = sorted(set(lead_map) | set(cycle_map))
     result = {}
-    for user, durations in user_map.items():
-        count = len(durations)
+    for user in users:
+        lead_times = lead_map.get(user, [])
+        cycle_times = cycle_map.get(user, [])
+        lead_count = len(lead_times)
+        cycle_count = len(cycle_times)
+        total_lead = float(sum(lead_times))
+        total_cycle = float(sum(cycle_times))
         result[user] = {
-            "num_issues": count,
-            "avg_duration_days": round(sum(durations) / count, 2),
-            "total_duration_days": round(sum(durations), 2),
+            "num_issues": max(lead_count, cycle_count),
+            "avg_lead_time_days": round(total_lead / lead_count, 2) if lead_count else 0.0,
+            "total_lead_time_days": round(total_lead, 2),
+            "avg_cycle_time_days": round(total_cycle / cycle_count, 2) if cycle_count else 0.0,
+            "total_cycle_time_days": round(total_cycle, 2),
         }
     return result
 
@@ -51,6 +76,44 @@ def story_points_per_user(issues: list[dict]) -> dict[str, dict[str, float]]:
         }
         for user in users
     }
+
+
+def performance_per_user(issues: list[dict]) -> dict[str, dict[str, float]]:
+    completed_story_points: dict[str, float] = defaultdict(float)
+    cycle_days: dict[str, float] = defaultdict(float)
+    completed_without_story_points: dict[str, int] = defaultdict(int)
+
+    for issue in issues:
+        if issue.get("status") != "closed":
+            continue
+
+        split = issue.get("cycle_time_days_by_user") or {}
+        if not split:
+            continue
+
+        sp = issue.get("story_points")
+        if sp is None:
+            for user in split:
+                completed_without_story_points[user] += 1
+            continue
+
+        per_user_sp = issue.get("story_points_by_cycle_user") or {}
+        for user, share_days in split.items():
+            cycle_days[user] += float(share_days)
+            completed_story_points[user] += float(per_user_sp.get(user, 0.0))
+
+    users = sorted(set(completed_story_points) | set(cycle_days) | set(completed_without_story_points))
+    result: dict[str, dict[str, float]] = {}
+    for user in users:
+        total_sp = float(completed_story_points.get(user, 0.0))
+        total_cycle = float(cycle_days.get(user, 0.0))
+        result[user] = {
+            "completed_story_points_for_performance": round(total_sp, 2),
+            "total_cycle_time_days_for_performance": round(total_cycle, 2),
+            "performance_sp_per_day": round(total_sp / total_cycle, 4) if total_cycle > 0 else 0.0,
+            "completed_without_story_points": float(completed_without_story_points.get(user, 0)),
+        }
+    return result
 
 
 def filter_issues_for_viewer(

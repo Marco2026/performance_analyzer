@@ -1,0 +1,75 @@
+{% extends "analyzer_app/base.html" %}
+
+{% block title %}GitHub - Rendimiento{% endblock %}
+{% block page_title %}GitHub: Rendimiento (SP por día){% endblock %}
+
+{% block content %}
+<form class="form-stack" action="{% url 'analyzer_app:run_github_performance' %}" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <section class="card">
+    <h2>Nuevo análisis de rendimiento</h2>
+    <p>{{ performance_form.token.label_tag }}{{ performance_form.token }}</p>
+    <p>{{ performance_form.owner.label_tag }}{{ performance_form.owner }}</p>
+    <p>{{ performance_form.repo.label_tag }}{{ performance_form.repo }}</p>
+    <p>{{ performance_form.start_date.label_tag }}{{ performance_form.start_date }}</p>
+    <p>{{ performance_form.end_date.label_tag }}{{ performance_form.end_date }}</p>
+    <p>
+      {{ performance_form.names_yaml.label_tag }}
+      <div class="grid w-full grid-cols-[1fr_auto] items-end gap-2">
+        <div>{{ performance_form.names_yaml }}</div>
+        <a class="btn btn-secondary" href="{% url 'analyzer_app:download_names_yaml_template' %}">Descargar plantilla</a>
+      </div>
+    </p>
+
+    <div class="form-actions">
+      <button class="btn" type="submit">Ejecutar análisis de rendimiento</button>
+    </div>
+  </section>
+
+  <section class="card mt-4">
+    <div class="section-head">
+      <h2>Personalización de gráficas</h2>
+    </div>
+    <div class="customization-grid">
+      <section class="customization-card">
+        <h4>Gráfica rendimiento (SP por día)</h4>
+        <p>{{ performance_form.github_performance_per_user_title.label_tag }}{{ performance_form.github_performance_per_user_title }}</p>
+        <p>{{ performance_form.github_performance_per_user_xlabel.label_tag }}{{ performance_form.github_performance_per_user_xlabel }}</p>
+        <p>{{ performance_form.github_performance_per_user_ylabel.label_tag }}{{ performance_form.github_performance_per_user_ylabel }}</p>
+      </section>
+    </div>
+  </section>
+</form>
+
+<section class="card mt-4">
+  <h2>Gráficas recientes de rendimiento</h2>
+  {% for item in recent_jobs %}
+    <div class="mb-4">
+      <p class="meta">Job #{{ item.job.id }} - <span class="badge {{ item.job.status }}">{{ item.job.status }}</span> - {{ item.job.created_at }}</p>
+      <div class="chart-grid">
+        {% for image in item.images %}
+          <article class="chart-card">
+            <strong>{{ image.name }}</strong>
+            <img src="{{ MEDIA_URL }}{{ image.relative_path }}" alt="{{ image.name }}" loading="lazy">
+            <div class="actions">
+              {% if image.saved %}
+                <a class="btn btn-secondary" href="{% url 'analyzer_app:generated_charts' %}">Ya guardada</a>
+              {% else %}
+                <form method="post" action="{% url 'analyzer_app:save_chart' item.job.id image.name %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.path }}">
+                  <button class="btn" type="submit">Añadir a gráficas generadas</button>
+                </form>
+              {% endif %}
+              <a class="btn btn-secondary" href="{{ MEDIA_URL }}{{ image.relative_path }}" target="_blank" rel="noreferrer">Previsualizar</a>
+              <a class="btn btn-secondary" href="{% url 'analyzer_app:download_chart' item.job.id image.name %}">Descargar</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  {% empty %}
+    <p class="empty-state">Aún no hay gráficas de rendimiento generadas.</p>
+  {% endfor %}
+</section>
+{% endblock %}

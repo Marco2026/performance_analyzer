@@ -29,6 +29,7 @@ from .forms import (
     DeviationRowForm,
     GitHubDeviationBaseForm,
     GitHubIssueViewerForm,
+    GitHubPerformanceRunForm,
     GitHubStoryPointsRunForm,
     GitHubTimeRunForm,
     RegistrationForm,
@@ -385,7 +386,14 @@ def github_time_page(request):
     context = {
         **_build_common_context(request, "github", "time"),
         "github_form": GitHubTimeRunForm(),
-        "recent_jobs": _github_recent_jobs(request, {"github_issues_per_user", "github_avg_duration_per_user"}),
+        "recent_jobs": _github_recent_jobs(
+            request,
+            {
+                "github_issues_per_user",
+                "github_avg_lead_time_per_user",
+                "github_avg_cycle_time_per_user",
+            },
+        ),
     }
     return render(request, "analyzer_app/github_time.html", context)
 
@@ -397,10 +405,24 @@ def github_story_points_page(request):
         "story_form": GitHubStoryPointsRunForm(),
         "recent_jobs": _github_recent_jobs(
             request,
-            {"github_story_points_assigned_per_user", "github_story_points_completed_per_user"}
+            {
+                "github_story_points_assigned_per_user",
+                "github_story_points_completed_per_user",
+                "github_story_points_assigned_vs_completed_per_user",
+            },
         ),
     }
     return render(request, "analyzer_app/github_story_points.html", context)
+
+
+@require_GET
+def github_performance_page(request):
+    context = {
+        **_build_common_context(request, "github", "performance"),
+        "performance_form": GitHubPerformanceRunForm(),
+        "recent_jobs": _github_recent_jobs(request, {"github_performance_per_user"}),
+    }
+    return render(request, "analyzer_app/github_performance.html", context)
 
 
 @require_GET
@@ -704,22 +726,35 @@ def run_clockify(request):
 
 def _run_github_common(request, form, source: str):
     if not form.is_valid():
-        template = "analyzer_app/github_time.html" if source == "time" else "analyzer_app/github_story_points.html"
-        context_key = "github_form" if source == "time" else "story_form"
-        chart_keys = (
-            {"github_issues_per_user", "github_avg_duration_per_user"}
-            if source == "time"
-            else {
+        if source == "time":
+            template = "analyzer_app/github_time.html"
+            context_key = "github_form"
+            chart_keys = {
+                "github_issues_per_user",
+                "github_avg_lead_time_per_user",
+                "github_avg_cycle_time_per_user",
+            }
+            active_sub = "time"
+        elif source == "story_points":
+            template = "analyzer_app/github_story_points.html"
+            context_key = "story_form"
+            chart_keys = {
                 "github_story_points_assigned_per_user",
                 "github_story_points_completed_per_user",
                 "github_story_points_assigned_vs_completed_per_user",
             }
-        )
+            active_sub = "story_points"
+        else:
+            template = "analyzer_app/github_performance.html"
+            context_key = "performance_form"
+            chart_keys = {"github_performance_per_user"}
+            active_sub = "performance"
+
         return render(
             request,
             template,
             {
-                **_build_common_context(request, "github", source if source != "story" else "story_points"),
+                **_build_common_context(request, "github", active_sub),
                 context_key: form,
                 "recent_jobs": _github_recent_jobs(request, chart_keys),
             },
@@ -727,13 +762,19 @@ def _run_github_common(request, form, source: str):
         )
 
     if source == "time":
-        chart_keys = ["github_issues_per_user", "github_avg_duration_per_user"]
-    else:
+        chart_keys = [
+            "github_issues_per_user",
+            "github_avg_lead_time_per_user",
+            "github_avg_cycle_time_per_user",
+        ]
+    elif source == "story_points":
         chart_keys = [
             "github_story_points_assigned_per_user",
             "github_story_points_completed_per_user",
             "github_story_points_assigned_vs_completed_per_user",
         ]
+    else:
+        chart_keys = ["github_performance_per_user"]
 
     params = {
         "owner": form.cleaned_data["owner"],
@@ -763,6 +804,12 @@ def run_github_time(request):
 def run_github_story_points(request):
     form = GitHubStoryPointsRunForm(request.POST, request.FILES)
     return _run_github_common(request, form, "story_points")
+
+
+@require_POST
+def run_github_performance(request):
+    form = GitHubPerformanceRunForm(request.POST, request.FILES)
+    return _run_github_common(request, form, "performance")
 
 
 @require_GET

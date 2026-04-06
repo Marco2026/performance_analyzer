@@ -26,6 +26,7 @@
         <div class="subnav" id="github-subnav">
           <a href="{% url 'analyzer_app:github_time_page' %}" class="{% if active_github_sub == 'time' %}active{% endif %}">Calculos de tiempo</a>
           <a href="{% url 'analyzer_app:github_story_points_page' %}" class="{% if active_github_sub == 'story_points' %}active{% endif %}">Calculos de story points</a>
+          <a href="{% url 'analyzer_app:github_performance_page' %}" class="{% if active_github_sub == 'performance' %}active{% endif %}">Rendimiento</a>
           <a href="{% url 'analyzer_app:github_deviation_page' %}" class="{% if active_github_sub == 'deviation' %}active{% endif %}">Desviacion por fecha objetivo</a>
           <a href="{% url 'analyzer_app:github_issues_page' %}" class="{% if active_github_sub == 'issues' %}active{% endif %}">Issues activas/filtradas</a>
         </div>
