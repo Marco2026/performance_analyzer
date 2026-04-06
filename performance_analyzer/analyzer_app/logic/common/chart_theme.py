@@ -4,20 +4,20 @@ import matplotlib.patches as mpatches
 import seaborn as sns
 
 DEFAULT_CHART_THEME = {
-    "chart_bg_color": "#daf0ee",
-    "chart_text_color": "#2d4a47",
+    "chart_bg_color": "#008080",
+    "chart_text_color": "#daf0ee",
     "chart_grid_color": "#b0ccc9",
     "chart_accent_color": "#56dbc7",
     "chart_bar_radius": 0.3,
-    "chart_deviation_completed_color": "#2ebfa5",
+    "chart_deviation_completed_color": "#8FF594",
     "chart_deviation_failed_color": "#eb6f89",
-    "chart_deviation_reference_color": "#597178",
-    "chart_threshold_ideal_color": "#2ebfa5",
+    "chart_deviation_reference_color": "#daf0ee",
+    "chart_threshold_ideal_color": "#8FF594",
     "chart_threshold_min_color": "#eb6f89",
-    "chart_color_issues": "steelblue",
-    "chart_color_duration": "#008080",
-    "chart_color_sp_assigned": "#c77920",
-    "chart_color_sp_completed": "#2a7f62",
+    "chart_color_issues": "#daf0ee",
+    "chart_color_duration": "#56dbc7",
+    "chart_color_sp_assigned": "#daf0ee",
+    "chart_color_sp_completed": "#56dbc7",
 }
 
 CHART_BG_COLOR = DEFAULT_CHART_THEME["chart_bg_color"]

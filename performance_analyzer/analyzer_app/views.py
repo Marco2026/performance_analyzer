@@ -709,7 +709,11 @@ def _run_github_common(request, form, source: str):
         chart_keys = (
             {"github_issues_per_user", "github_avg_duration_per_user"}
             if source == "time"
-            else {"github_story_points_assigned_per_user", "github_story_points_completed_per_user"}
+            else {
+                "github_story_points_assigned_per_user",
+                "github_story_points_completed_per_user",
+                "github_story_points_assigned_vs_completed_per_user",
+            }
         )
         return render(
             request,
@@ -725,7 +729,11 @@ def _run_github_common(request, form, source: str):
     if source == "time":
         chart_keys = ["github_issues_per_user", "github_avg_duration_per_user"]
     else:
-        chart_keys = ["github_story_points_assigned_per_user", "github_story_points_completed_per_user"]
+        chart_keys = [
+            "github_story_points_assigned_per_user",
+            "github_story_points_completed_per_user",
+            "github_story_points_assigned_vs_completed_per_user",
+        ]
 
     params = {
         "owner": form.cleaned_data["owner"],

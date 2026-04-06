@@ -74,6 +74,11 @@ for _field_name, _field in _chart_customization_fields(
 ).items():
     GitHubStoryPointsRunForm.base_fields[_field_name] = _field
 
+for _field_name, _field in _chart_customization_fields(
+    "github_story_points_assigned_vs_completed_per_user", "Grafica SP asignados vs completados"
+).items():
+    GitHubStoryPointsRunForm.base_fields[_field_name] = _field
+
 
 class GitHubIssueViewerForm(forms.Form):
     token = forms.CharField(widget=forms.PasswordInput(render_value=False))

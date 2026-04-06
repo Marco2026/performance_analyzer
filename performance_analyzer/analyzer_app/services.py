@@ -42,6 +42,10 @@ CHART_REGISTRY = {
         "filename": "story_points_completed_per_user.png",
         "service": "github",
     },
+    "github_story_points_assigned_vs_completed_per_user": {
+        "filename": "story_points_assigned_vs_completed_per_user.png",
+        "service": "github",
+    },
 }
 
 FILENAME_TO_CHART = {

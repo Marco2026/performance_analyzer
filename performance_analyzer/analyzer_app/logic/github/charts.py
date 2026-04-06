@@ -456,6 +456,104 @@ def plot_story_points_completed(
     )
 
 
+def plot_story_points_assigned_vs_completed(
+    assigned_data: dict[str, float],
+    completed_data: dict[str, float],
+    output_dir: str,
+    title_suffix: str,
+    save: bool,
+    show: bool,
+    labels: dict | None = None,
+    theme: dict | None = None,
+) -> str | None:
+    users = sorted(
+        set(assigned_data.keys()) | set(completed_data.keys()),
+        key=lambda user: (float(assigned_data.get(user, 0.0)), user.lower()),
+    )
+    if not users:
+        return None
+
+    effective_theme = build_effective_theme(theme)
+    labels = labels or {}
+    assigned_vals = [float(assigned_data.get(user, 0.0)) for user in users]
+    completed_vals = [float(completed_data.get(user, 0.0)) for user in users]
+    max_val = max(assigned_vals + completed_vals) if (assigned_vals or completed_vals) else 0.0
+    y_max = max(max_val * 1.18, 1)
+    label_offset = max(y_max * 0.02, 0.05)
+    title = labels.get("title") or f"Story points asignados vs completados por persona{title_suffix}"
+    bar_width = 0.38
+    x_positions = list(range(len(users)))
+    assigned_positions = [x - (bar_width / 2) for x in x_positions]
+    completed_positions = [x + (bar_width / 2) for x in x_positions]
+
+    with plt.rc_context(build_matplotlib_style(effective_theme)):
+        fig, ax = plt.subplots(figsize=(max(8, len(users) * 0.9), 6))
+        ax.set_ylim(0, y_max)
+
+        assigned_bars = ax.bar(
+            assigned_positions,
+            assigned_vals,
+            width=bar_width,
+            color=effective_theme["chart_color_sp_assigned"],
+            edgecolor="white",
+            linewidth=0.8,
+            zorder=3,
+            label="SP asignados",
+        )
+        completed_bars = ax.bar(
+            completed_positions,
+            completed_vals,
+            width=bar_width,
+            color=effective_theme["chart_color_sp_completed"],
+            edgecolor="white",
+            linewidth=0.8,
+            zorder=3,
+            label="SP completados",
+        )
+
+        ax.set_xlabel(labels.get("xlabel") or "Usuario", fontsize=11, labelpad=10)
+        ax.set_ylabel(labels.get("ylabel") or "Story points", fontsize=11, labelpad=10)
+        ax.set_title(
+            title,
+            fontsize=15,
+            fontweight="bold",
+            pad=16,
+            fontfamily="Lora",
+            color=effective_theme["chart_text_color"],
+        )
+
+        ax.set_xticks(x_positions)
+        ax.set_xticklabels(users, rotation=45, ha="right", fontsize=11, fontweight="bold")
+        apply_common_axes_style(ax, with_y_grid=True, theme=effective_theme)
+        legend = ax.legend(loc="upper left", frameon=False, fontsize=11, title="Serie")
+        style_legend_title(legend, theme=effective_theme)
+
+        for bars in [assigned_bars, completed_bars]:
+            for bar in bars:
+                value = float(bar.get_height())
+                ax.text(
+                    bar.get_x() + bar.get_width() / 2,
+                    value + label_offset,
+                    f"{value:.1f}",
+                    ha="center",
+                    va="bottom",
+                    fontsize=10,
+                    fontweight="bold",
+                )
+
+        plt.tight_layout()
+
+    out_path = None
+    if save:
+        out_path = f"{output_dir}/story_points_assigned_vs_completed_per_user.png"
+        save_figure(fig, out_path)
+    if show:
+        plt.show()
+
+    plt.close(fig)
+    return out_path
+
+
 def plot_all(
     summary: dict[str, dict],
     story_points_summary: dict[str, dict[str, float]] | None,
@@ -513,6 +611,16 @@ def plot_all(
             save,
             show,
             labels=customizations.get("github_story_points_completed_per_user"),
+            theme=theme,
+        ),
+        plot_story_points_assigned_vs_completed(
+            sp_assigned,
+            sp_completed,
+            output_dir,
+            title_suffix,
+            save,
+            show,
+            labels=customizations.get("github_story_points_assigned_vs_completed_per_user"),
             theme=theme,
         ),
     ]:
