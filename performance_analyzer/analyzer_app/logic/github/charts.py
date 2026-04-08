@@ -31,6 +31,7 @@ def _bar_chart(
     color: str,
     save: bool,
     show: bool,
+    value_label_decimals: int = 1,
     theme: dict | None = None,
 ) -> str | None:
     effective_theme = build_effective_theme(theme)
@@ -48,6 +49,7 @@ def _bar_chart(
             show=show,
             sort_values=True,
             legend_fontsize=11,
+            value_label_decimals=value_label_decimals,
         ),
         lines=[
             HorizontalLineSpec(
@@ -478,6 +480,7 @@ def plot_performance_per_user(
         color=effective_theme["chart_color_performance"],
         save=save,
         show=show,
+        value_label_decimals=2,
         theme=effective_theme,
     )
 

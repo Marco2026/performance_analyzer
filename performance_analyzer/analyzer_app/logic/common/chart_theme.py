@@ -2,6 +2,9 @@ import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import seaborn as sns
+import numpy as np
+from matplotlib.path import Path
+import matplotlib.patches as patches
 
 DEFAULT_CHART_THEME = {
     "chart_bg_color": "#008080",
@@ -15,8 +18,8 @@ DEFAULT_CHART_THEME = {
     "chart_threshold_ideal_color": "#8FF594",
     "chart_threshold_min_color": "#eb6f89",
     "chart_color_issues": "#daf0ee",
-    "chart_color_lead_time": "#56dbc7",
-    "chart_color_cycle_time": "#bde7e2",
+    "chart_color_lead_time": "#daf0ee",
+    "chart_color_cycle_time": "#56dbc7",
     "chart_color_performance": "#56dbc7",
     "chart_color_sp_assigned": "#daf0ee",
     "chart_color_sp_completed": "#56dbc7",
@@ -105,6 +108,46 @@ def style_legend_title(legend, *, fontsize: int = 11, theme: dict | None = None)
         )
 
 
+def _rounded_top_bar_path(x, y_bottom, width, height, radius_x, radius_y):
+    """Path con esquinas redondeadas solo arriba, rectas abajo."""
+    l = x
+    r = x + width
+    t = y_bottom + height
+    b = y_bottom
+
+    rx = min(radius_x, width / 2)
+    ry = min(radius_y, height)  # nunca mayor que la altura total
+
+    # Control point offset para aproximar arco circular con bezier
+    k = 0.5523
+
+    verts = [
+        (l,        b),           # esquina inf-izq
+        (l,        t - ry),      # sube por la izquierda
+        (l,        t - ry + k * ry),  # control bezier
+        (l + rx - k * rx, t),   # control bezier
+        (l + rx,   t),           # esquina sup-izq redondeada
+        (r - rx,   t),           # parte superior plana
+        (r - rx + k * rx, t),   # control bezier
+        (r,        t - ry + k * ry),  # control bezier
+        (r,        t - ry),      # esquina sup-der redondeada
+        (r,        b),           # esquina inf-der
+        (l,        b),           # cierra
+    ]
+
+    codes = [
+        Path.MOVETO,
+        Path.LINETO,
+        Path.CURVE4, Path.CURVE4, Path.CURVE4,  # arco sup-izq
+        Path.LINETO,
+        Path.CURVE4, Path.CURVE4, Path.CURVE4,  # arco sup-der
+        Path.LINETO,
+        Path.CLOSEPOLY,
+    ]
+
+    return Path(verts, codes)
+
+
 def add_rounded_bars(
     ax,
     values: list[float | int],
@@ -118,38 +161,40 @@ def add_rounded_bars(
     x_positions = list(range(len(values)))
     ax.bar(x_positions, values, color="none", edgecolor="none", width=bar_width)
 
-    # Keep corner roundness visually consistent across charts with different y scales.
     ax.figure.canvas.draw()
     x0, x1 = ax.get_xlim()
     y0, y1 = ax.get_ylim()
     bbox = ax.get_window_extent()
+
     x_span = max(abs(x1 - x0), 1e-6)
     y_span = max(abs(y1 - y0), 1e-6)
-    x_pixels_per_data = bbox.width / x_span
-    y_pixels_per_data = bbox.height / y_span
-    mutation_aspect = x_pixels_per_data / max(y_pixels_per_data, 1e-6)
-    mutation_aspect = min(max(mutation_aspect, 0.1), 80.0)
+    x_pix = bbox.width / x_span
+    y_pix = bbox.height / y_span
+
+    # Radio fijo en píxeles para consistencia visual entre gráficas
+    radius_px = radius * x_pix
+    radius_x = radius_px / x_pix   # = radius (unidades datos X)
+    radius_y = radius_px / y_pix   # convertido a unidades datos Y
 
     for idx, (value, bar_color) in enumerate(zip(values, colors)):
         bar_height = max(float(value), 0.0)
-        # Bound rounding so short bars don't deform and long bars keep smooth corners.
-        rounding_size = min(radius, max(bar_height * 0.35, radius * 0.45))
-        pad = min(bar_width * 0.2, radius * 0.15)
-        rounded_bar = mpatches.FancyBboxPatch(
-            (idx - bar_width / 2 + pad, 0),
-            bar_width - 2 * pad,
-            value,
-            boxstyle=f"round,pad=0,rounding_size={rounding_size}",
+        x_left = idx - bar_width / 2
+
+        # Limitar radio Y para que nunca supere la mitad de la altura de la barra
+        ry = min(radius_y, bar_height * 0.499)
+        rx = min(radius_x, bar_width / 2)
+
+        path = _rounded_top_bar_path(x_left, 0, bar_width, bar_height, rx, ry)
+        patch = patches.PathPatch(
+            path,
             facecolor=bar_color,
             edgecolor=edgecolor,
             linewidth=linewidth,
-            mutation_aspect=mutation_aspect,
             zorder=3,
         )
-        ax.add_patch(rounded_bar)
+        ax.add_patch(patch)
 
     return x_positions
-
 
 def build_bar_palette(end_color: str, count: int, *, start_color: str = "#ffffff"):
     return sns.blend_palette([start_color, end_color], n_colors=count)

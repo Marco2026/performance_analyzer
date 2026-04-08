@@ -36,6 +36,7 @@ class BarChartConfig:
     show: bool
     sort_values: bool = True
     legend_fontsize: int = 11
+    value_label_decimals: int = 1
 
 
 def render_bar_chart(
@@ -110,7 +111,7 @@ def render_bar_chart(
             ax.text(
                 idx,
                 value + label_offset,
-                f"{value:.1f}" if isinstance(value, float) else str(value),
+                f"{value:.{config.value_label_decimals}f}" if isinstance(value, float) else str(value),
                 ha="center",
                 va="bottom",
                 fontsize=10,
