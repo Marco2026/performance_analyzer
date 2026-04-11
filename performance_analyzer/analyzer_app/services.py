@@ -42,6 +42,10 @@ CHART_REGISTRY = {
         "filename": "performance_per_user.png",
         "service": "github",
     },
+    "github_performance_quadrant_per_user": {
+        "filename": "performance_quadrant_per_user.png",
+        "service": "github",
+    },
     "github_avg_duration_per_user": {
         "filename": "avg_duration_per_user.png",
         "service": "github",

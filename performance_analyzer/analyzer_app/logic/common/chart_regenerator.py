@@ -193,6 +193,39 @@ def _regenerate_github(job, chart_key: str, labels: dict[str, str]) -> None:
         )
         return
 
+    if chart_key == "github_performance_quadrant_per_user":
+        summary_path = safe_media_path(f"{output_subdir}/issues_summary_per_user.csv")
+        if not summary_path.exists():
+            raise ChartRegenerationError("No existe dataset de GitHub para regenerar")
+
+        story_points_path = safe_media_path(f"{output_subdir}/issues_story_points_summary_per_user.csv")
+        if not story_points_path.exists():
+            raise ChartRegenerationError("No existe dataset de story points para regenerar")
+
+        summary_df = pd.read_csv(summary_path)
+        story_points_df = pd.read_csv(story_points_path)
+
+        cycle_time_data = {
+            str(row["user"]): float(row.get("avg_cycle_time_days", 0.0))
+            for _, row in summary_df.iterrows()
+        }
+        completed_story_points_data = {
+            str(row["user"]): float(row.get("completed_story_points", 0.0))
+            for _, row in story_points_df.iterrows()
+        }
+
+        github_charts.plot_performance_quadrant_per_user(
+            cycle_time_data=cycle_time_data,
+            completed_story_points_data=completed_story_points_data,
+            output_dir=output_dir,
+            title_suffix=suffix,
+            save=True,
+            show=False,
+            labels=labels,
+            theme=theme,
+        )
+        return
+
     if chart_key in {"github_story_points_assigned_per_user", "github_story_points_completed_per_user"}:
         summary_path = safe_media_path(f"{output_subdir}/issues_story_points_summary_per_user.csv")
         if not summary_path.exists():

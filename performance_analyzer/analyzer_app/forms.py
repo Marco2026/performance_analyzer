@@ -78,6 +78,11 @@ for _field_name, _field in _chart_customization_fields(
 ).items():
     GitHubPerformanceRunForm.base_fields[_field_name] = _field
 
+for _field_name, _field in _chart_customization_fields(
+    "github_performance_quadrant_per_user", "Grafica cuadrante de rendimiento"
+).items():
+    GitHubPerformanceRunForm.base_fields[_field_name] = _field
+
 
 for _field_name, _field in _chart_customization_fields(
     "github_story_points_assigned_per_user", "Grafica SP asignados"

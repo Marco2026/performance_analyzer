@@ -1,7 +1,11 @@
+from pathlib import Path
+import tempfile
+
 from django.test import TestCase
 from django.urls import reverse
 
 from .models import AnalysisJob
+from .logic.github import charts as github_charts
 
 
 class AnalyzerViewsTests(TestCase):
@@ -36,3 +40,35 @@ class AnalyzerViewsTests(TestCase):
         response = self.client.get(reverse("analyzer_app:github_performance_page"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Rendimiento")
+
+    def test_github_performance_page_contains_quadrant_customization_fields(self):
+        response = self.client.get(reverse("analyzer_app:github_performance_page"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "github_performance_quadrant_per_user_title")
+        self.assertContains(response, "github_performance_quadrant_per_user_xlabel")
+        self.assertContains(response, "github_performance_quadrant_per_user_ylabel")
+
+    def test_plot_performance_quadrant_per_user_creates_file(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_path = github_charts.plot_performance_quadrant_per_user(
+                cycle_time_data={"Ana": 2.0, "Luis": 4.0},
+                completed_story_points_data={"Ana": 8.0, "Luis": 3.0},
+                output_dir=tmpdir,
+                title_suffix="",
+                save=True,
+                show=False,
+            )
+            self.assertIsNotNone(out_path)
+            self.assertTrue(Path(out_path).exists())
+
+    def test_plot_performance_quadrant_per_user_filters_zero_completed_sp(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_path = github_charts.plot_performance_quadrant_per_user(
+                cycle_time_data={"Ana": 2.0, "Luis": 4.0},
+                completed_story_points_data={"Ana": 0.0, "Luis": 0.0},
+                output_dir=tmpdir,
+                title_suffix="",
+                save=True,
+                show=False,
+            )
+            self.assertIsNone(out_path)

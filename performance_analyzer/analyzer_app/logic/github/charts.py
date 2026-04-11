@@ -485,6 +485,121 @@ def plot_performance_per_user(
     )
 
 
+def plot_performance_quadrant_per_user(
+    cycle_time_data: dict[str, float],
+    completed_story_points_data: dict[str, float],
+    output_dir: str,
+    title_suffix: str,
+    save: bool,
+    show: bool,
+    labels: dict | None = None,
+    theme: dict | None = None,
+) -> str | None:
+    users = sorted(set(cycle_time_data.keys()) | set(completed_story_points_data.keys()))
+    points = [
+        (
+            user,
+            float(cycle_time_data.get(user, 0.0)),
+            float(completed_story_points_data.get(user, 0.0)),
+        )
+        for user in users
+        if float(completed_story_points_data.get(user, 0.0)) > 0
+    ]
+    if not points:
+        return None
+
+    labels = labels or {}
+    effective_theme = build_effective_theme(theme)
+    x_values = [point[1] for point in points]
+    y_values = [point[2] for point in points]
+    median_x = statistics.median(x_values)
+    median_y = statistics.median(y_values)
+
+    x_span = max(x_values) - min(x_values)
+    y_span = max(y_values) - min(y_values)
+    x_padding = max(0.25, x_span * 0.15)
+    y_padding = max(0.25, y_span * 0.15)
+    x_min = max(0.0, min(x_values) - x_padding)
+    x_max = max(x_values) + x_padding
+    y_min = max(0.0, min(y_values) - y_padding)
+    y_max = max(y_values) + y_padding
+    if x_min == x_max:
+        x_max = x_min + 1.0
+    if y_min == y_max:
+        y_max = y_min + 1.0
+
+    with plt.rc_context(build_matplotlib_style(effective_theme)):
+        fig, ax = plt.subplots(figsize=(10.5, 7.0))
+        fig.patch.set_facecolor(effective_theme["chart_bg_color"])
+
+        for user, cycle_time, completed_sp in points:
+            ax.scatter(
+                cycle_time,
+                completed_sp,
+                color=effective_theme["chart_color_performance"],
+                edgecolors="white",
+                linewidths=1.0,
+                s=170,
+                alpha=0.92,
+                zorder=3,
+            )
+            ax.annotate(
+                user,
+                (cycle_time, completed_sp),
+                textcoords="offset points",
+                xytext=(0, -12),
+                ha="center",
+                va="top",
+                fontsize=10,
+                color=effective_theme["chart_text_color"],
+                zorder=4,
+            )
+
+        ax.axvline(
+            median_x,
+            linestyle="--",
+            color=effective_theme["chart_accent_color"],
+            linewidth=1.8,
+            zorder=2,
+            label=f"Mediana Cycle Time: {median_x:.2f}",
+        )
+        ax.axhline(
+            median_y,
+            linestyle="--",
+            color=effective_theme["chart_accent_color"],
+            linewidth=1.8,
+            zorder=2,
+            label=f"Mediana SP completados: {median_y:.2f}",
+        )
+
+        ax.set_xlim(x_min, x_max)
+        ax.set_ylim(y_min, y_max)
+        ax.set_xlabel(labels.get("xlabel") or "Cycle Time medio (dias)", fontsize=11, labelpad=10)
+        ax.set_ylabel(labels.get("ylabel") or "Story points completados", fontsize=11, labelpad=10)
+        ax.set_title(
+            labels.get("title") or f"Cuadrante de rendimiento por persona{title_suffix}",
+            fontsize=15,
+            fontweight="bold",
+            pad=16,
+            fontfamily="Lora",
+            color=effective_theme["chart_text_color"],
+        )
+
+        apply_common_axes_style(ax, with_y_grid=True, theme=effective_theme)
+        ax.legend(loc="upper left", frameon=False, fontsize=10)
+        plt.tight_layout()
+
+    out_path = None
+    if save:
+        out_path = f"{output_dir}/performance_quadrant_per_user.png"
+        save_figure(fig, out_path)
+    if show:
+        plt.show()
+
+    plt.close(fig)
+    return out_path
+
+
 def plot_story_points_assigned(
     data: dict[str, float],
     output_dir: str,
@@ -661,6 +776,9 @@ def plot_all(
     performance = {
         user: values["performance_sp_per_day"] for user, values in performance_summary.items()
     }
+    performance_cycle_time = {
+        user: values["avg_cycle_time_days"] for user, values in summary.items()
+    }
 
     paths = []
     for path in [
@@ -726,6 +844,16 @@ def plot_all(
             save,
             show,
             labels=customizations.get("github_performance_per_user"),
+            theme=theme,
+        ),
+        plot_performance_quadrant_per_user(
+            performance_cycle_time,
+            sp_completed,
+            output_dir,
+            title_suffix,
+            save,
+            show,
+            labels=customizations.get("github_performance_quadrant_per_user"),
             theme=theme,
         ),
     ]:

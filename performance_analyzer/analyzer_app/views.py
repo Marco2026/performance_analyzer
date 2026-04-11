@@ -420,7 +420,13 @@ def github_performance_page(request):
     context = {
         **_build_common_context(request, "github", "performance"),
         "performance_form": GitHubPerformanceRunForm(),
-        "recent_jobs": _github_recent_jobs(request, {"github_performance_per_user"}),
+        "recent_jobs": _github_recent_jobs(
+            request,
+            {
+                "github_performance_per_user",
+                "github_performance_quadrant_per_user",
+            },
+        ),
     }
     return render(request, "analyzer_app/github_performance.html", context)
 
@@ -747,7 +753,10 @@ def _run_github_common(request, form, source: str):
         else:
             template = "analyzer_app/github_performance.html"
             context_key = "performance_form"
-            chart_keys = {"github_performance_per_user"}
+            chart_keys = {
+                "github_performance_per_user",
+                "github_performance_quadrant_per_user",
+            }
             active_sub = "performance"
 
         return render(
@@ -774,7 +783,10 @@ def _run_github_common(request, form, source: str):
             "github_story_points_assigned_vs_completed_per_user",
         ]
     else:
-        chart_keys = ["github_performance_per_user"]
+        chart_keys = [
+            "github_performance_per_user",
+            "github_performance_quadrant_per_user",
+        ]
 
     params = {
         "owner": form.cleaned_data["owner"],
