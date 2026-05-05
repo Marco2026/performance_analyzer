@@ -74,6 +74,17 @@ def _regenerate_clockify(job, chart_key: str, labels: dict[str, str]) -> None:
         )
         return
 
+    if chart_key == "clockify_standard_deviation":
+        clockify_charts.plot_standard_deviation(
+            df=df,
+            output_dir=output_dir,
+            save=True,
+            show=False,
+            labels=labels,
+            theme=theme,
+        )
+        return
+
     raise ChartRegenerationError("Grafica de Clockify no soportada")
 
 

@@ -26,6 +26,10 @@ CHART_REGISTRY = {
         "filename": "clockify_weekly_avg.png",
         "service": "clockify",
     },
+    "clockify_standard_deviation": {
+        "filename": "clockify_standard_deviation.png",
+        "service": "clockify",
+    },
     "github_issues_per_user": {
         "filename": "issues_per_user.png",
         "service": "github",

@@ -31,6 +31,11 @@ for _field_name, _field in _chart_customization_fields(
 ).items():
     ClockifyRunForm.base_fields[_field_name] = _field
 
+for _field_name, _field in _chart_customization_fields(
+    "clockify_standard_deviation", "Grafica Clockify desviacion tipica"
+).items():
+    ClockifyRunForm.base_fields[_field_name] = _field
+
 
 class GitHubTimeRunForm(forms.Form):
     token = forms.CharField(widget=forms.PasswordInput(render_value=False))

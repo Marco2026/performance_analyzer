@@ -716,7 +716,7 @@ def run_clockify(request):
         "min_hours_per_week": form.cleaned_data.get("min_hours_per_week"),
         "chart_customizations": _extract_form_customizations(
             form.cleaned_data,
-            ["clockify_total_hours", "clockify_weekly_avg"],
+            ["clockify_total_hours", "clockify_weekly_avg", "clockify_standard_deviation"],
         ),
     }
 

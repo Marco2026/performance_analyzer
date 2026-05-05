@@ -64,3 +64,11 @@ class ClockifyAnalyzer(BaseAnalyzer):
             labels=custom_cfg.get("clockify_weekly_avg"),
             theme=self.theme,
         )
+        charts.plot_standard_deviation(
+            df=self._processed,
+            output_dir=output_dir,
+            save=save,
+            show=show,
+            labels=custom_cfg.get("clockify_standard_deviation"),
+            theme=self.theme,
+        )
