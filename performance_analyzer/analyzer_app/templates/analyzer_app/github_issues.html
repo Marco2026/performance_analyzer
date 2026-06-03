@@ -25,6 +25,7 @@
 <section class="card mt-4">
   <h2>Resultado</h2>
   <div class="table-wrap">
+  {% if rows %}
   <table>
     <thead>
       <tr>
@@ -42,16 +43,16 @@
           <td>{{ row.issue_id }}</td>
           <td>{{ row.title }}</td>
           <td>{{ row.opened_at }}</td>
-
           <td>{{ row.closed_at|default:"-" }}</td>
           <td>{{ row.story_points|default:"-" }}</td>
           <td><span class="badge {% if row.status == 'open' %}open{% elif row.status == 'closed' %}closed{% endif %}">{{ row.status }}</span></td>
         </tr>
-      {% empty %}
-        <tr><td colspan="6">Sin datos todavia. Completa el formulario para consultar.</td></tr>
       {% endfor %}
     </tbody>
   </table>
+  {% else %}
+  <p class="empty-state">Sin datos todavía. Completa el formulario para consultar.</p>
+  {% endif %}
   </div>
 </section>
 {% endblock %}
