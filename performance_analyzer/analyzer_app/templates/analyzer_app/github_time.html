@@ -7,7 +7,6 @@
 <form class="form-stack" action="{% url 'analyzer_app:run_github_time' %}" method="post" enctype="multipart/form-data">
   {% csrf_token %}
   <section class="card">
-    <h2>Nuevo análisis de GitHub (Lead/Cycle Time)</h2>
     <p>{{ github_form.token.label_tag }}{{ github_form.token }}</p>
     <p>{{ github_form.owner.label_tag }}{{ github_form.owner }}</p>
     <p>{{ github_form.repo.label_tag }}{{ github_form.repo }}</p>
@@ -37,8 +36,13 @@
   <section class="card mt-4">
     <div class="section-head">
       <h2>Personalización de gráficas</h2>
+      <button class="ml-auto inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-slatebrand-300 bg-slatebrand-50 text-slatebrand-900 shadow-sm transition-transform duration-200 hover:bg-white hover:shadow-md" type="button" data-accordion-toggle aria-expanded="false" aria-controls="github-time-customization" aria-label="Alternar personalización de gráficas">
+        <svg class="h-5 w-5 transition-transform duration-200" data-accordion-icon viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.18l3.71-3.95a.75.75 0 1 1 1.08 1.04l-4.24 4.5a.75.75 0 0 1-1.08 0l-4.24-4.5a.75.75 0 0 1 .02-1.06z" clip-rule="evenodd" />
+        </svg>
+      </button>
     </div>
-    <div class="customization-grid">
+    <div id="github-time-customization" class="hidden customization-grid">
       <section class="customization-card">
         <h4>Gráfica issues por persona</h4>
         <p>{{ github_form.github_issues_per_user_title.label_tag }}{{ github_form.github_issues_per_user_title }}</p>

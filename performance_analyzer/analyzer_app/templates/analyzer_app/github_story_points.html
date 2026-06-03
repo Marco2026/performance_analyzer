@@ -7,7 +7,6 @@
 <form class="form-stack" action="{% url 'analyzer_app:run_github_story_points' %}" method="post" enctype="multipart/form-data">
   {% csrf_token %}
   <section class="card">
-    <h2>Nuevo análisis de GitHub (Story points)</h2>
     <p>{{ story_form.token.label_tag }}{{ story_form.token }}</p>
     <p>{{ story_form.owner.label_tag }}{{ story_form.owner }}</p>
     <p>{{ story_form.repo.label_tag }}{{ story_form.repo }}</p>
@@ -37,8 +36,13 @@
   <section class="card mt-4">
     <div class="section-head">
       <h2>Personalización de gráficas</h2>
+      <button class="ml-auto inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-slatebrand-300 bg-slatebrand-50 text-slatebrand-900 shadow-sm transition-transform duration-200 hover:bg-white hover:shadow-md" type="button" data-accordion-toggle aria-expanded="false" aria-controls="story-points-customization" aria-label="Alternar personalización de gráficas">
+        <svg class="h-5 w-5 transition-transform duration-200" data-accordion-icon viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.18l3.71-3.95a.75.75 0 1 1 1.08 1.04l-4.24 4.5a.75.75 0 0 1-1.08 0l-4.24-4.5a.75.75 0 0 1 .02-1.06z" clip-rule="evenodd" />
+        </svg>
+      </button>
     </div>
-    <div class="customization-grid">
+    <div id="story-points-customization" class="hidden customization-grid">
       <section class="customization-card">
         <h4>Gráfica SP asignados</h4>
         <p>{{ story_form.github_story_points_assigned_per_user_title.label_tag }}{{ story_form.github_story_points_assigned_per_user_title }}</p>

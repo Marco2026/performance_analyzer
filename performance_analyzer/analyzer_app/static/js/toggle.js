@@ -24,6 +24,31 @@ document.addEventListener('DOMContentLoaded', function() {
       updateToggleState(checkbox, toggleSwitch);
     });
   });
+
+  const accordionButtons = document.querySelectorAll('[data-accordion-toggle]');
+
+  accordionButtons.forEach(button => {
+    const panelId = button.getAttribute('aria-controls');
+    const panel = panelId ? document.getElementById(panelId) : null;
+    const icon = button.querySelector('[data-accordion-icon]');
+
+    if (!panel) return;
+
+    const setExpanded = expanded => {
+      button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      panel.classList.toggle('hidden', !expanded);
+      if (icon) {
+        icon.classList.toggle('rotate-180', expanded);
+      }
+    };
+
+    setExpanded(button.getAttribute('aria-expanded') === 'true');
+
+    button.addEventListener('click', function() {
+      const expanded = button.getAttribute('aria-expanded') === 'true';
+      setExpanded(!expanded);
+    });
+  });
   
   function updateToggleState(checkbox, toggleSwitch) {
     if (checkbox.checked) {

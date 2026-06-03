@@ -7,9 +7,9 @@ from analyzer_app.logic.common.chart_theme import DEFAULT_CHART_THEME
 
 def _chart_customization_fields(prefix: str, label: str) -> dict[str, forms.Field]:
     return {
-        f"{prefix}_title": forms.CharField(required=False, label=f"{label} - Titulo"),
-        f"{prefix}_xlabel": forms.CharField(required=False, label=f"{label} - Eje X"),
-        f"{prefix}_ylabel": forms.CharField(required=False, label=f"{label} - Eje Y"),
+        f"{prefix}_title": forms.CharField(required=False, label="Titulo"),
+        f"{prefix}_xlabel": forms.CharField(required=False, label="Eje X"),
+        f"{prefix}_ylabel": forms.CharField(required=False, label="Eje Y"),
     }
 
 

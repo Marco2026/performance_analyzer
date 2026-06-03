@@ -520,11 +520,11 @@
   }
 
   .sort-toggle-switch {
-    @apply relative inline-flex h-8 w-14 flex-shrink-0 cursor-pointer rounded-full bg-slatebrand-300 transition-colors duration-300 ease-in-out;
+    @apply relative inline-flex h-8 w-14 flex-shrink-0 cursor-pointer rounded-full bg-slatebrand-200 transition-colors duration-300 ease-in-out;
   }
 
   .sort-toggle-switch.active {
-    @apply bg-emerald-500;
+    @apply bg-slatebrand-500;
   }
 
   .sort-toggle-switch::after {

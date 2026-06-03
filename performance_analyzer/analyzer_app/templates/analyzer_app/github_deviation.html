@@ -6,7 +6,6 @@
 {% block content %}
 <form class="form-stack" method="get" action="{% url 'analyzer_app:github_deviation_page' %}">
   <section class="card">
-    <h2>Consulta de desviación por fecha objetivo</h2>
     <p>{{ deviation_base_form.token.label_tag }}{{ deviation_base_form.token }}</p>
     <p>{{ deviation_base_form.owner.label_tag }}{{ deviation_base_form.owner }}</p>
     <p>{{ deviation_base_form.repo.label_tag }}{{ deviation_base_form.repo }}</p>

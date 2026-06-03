@@ -4,6 +4,9 @@ module.exports = {
     './performance_analyzer/analyzer_app/templates/**/*.html',
     './performance_analyzer/analyzer_app/**/*.py',
   ],
+  safelist: [
+    'rotate-180',
+  ],
   theme: {
     extend: {
       colors: {

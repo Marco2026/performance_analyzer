@@ -5,7 +5,6 @@
 
 {% block content %}
 <section class="card">
-  <h2>Consultar issues activas/filtradas</h2>
   <form class="form-stack" method="get" action="{% url 'analyzer_app:github_issues_page' %}">
     <p>{{ issues_form.token.label_tag }}{{ issues_form.token }}</p>
     <p>{{ issues_form.owner.label_tag }}{{ issues_form.owner }}</p>
