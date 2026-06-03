@@ -21,6 +21,14 @@
       </div>
     </p>
 
+    <div class="sort-toggle-group">
+      <div class="sort-toggle-wrapper">
+        {{ performance_form.sort_alphabetically }}
+        <label for="{{ performance_form.sort_alphabetically.id_for_label }}" class="sort-toggle-switch"></label>
+        <label for="{{ performance_form.sort_alphabetically.id_for_label }}" class="sort-toggle-label">Ordenar alfabéticamente</label>
+      </div>
+    </div>
+
     <div class="form-actions">
       <button class="btn" type="submit">Ejecutar análisis de rendimiento</button>
     </div>

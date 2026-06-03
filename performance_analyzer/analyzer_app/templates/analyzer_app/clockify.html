@@ -21,6 +21,14 @@
     <p>{{ clockify_form.ideal_hours_per_week.label_tag }}{{ clockify_form.ideal_hours_per_week }}</p>
     <p>{{ clockify_form.min_hours_per_week.label_tag }}{{ clockify_form.min_hours_per_week }}</p>
 
+    <div class="sort-toggle-group">
+      <div class="sort-toggle-wrapper">
+        {{ clockify_form.sort_alphabetically }}
+        <label for="{{ clockify_form.sort_alphabetically.id_for_label }}" class="sort-toggle-switch"></label>
+        <label for="{{ clockify_form.sort_alphabetically.id_for_label }}" class="sort-toggle-label">Ordenar alfabéticamente</label>
+      </div>
+    </div>
+
     <div class="form-actions">
       <button class="btn" type="submit">Ejecutar Clockify</button>
     </div>

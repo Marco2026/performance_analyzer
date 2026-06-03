@@ -714,6 +714,7 @@ def run_clockify(request):
         "names_map": _parse_yaml_upload(form.cleaned_data.get("names_yaml")),
         "ideal_hours_per_week": form.cleaned_data.get("ideal_hours_per_week"),
         "min_hours_per_week": form.cleaned_data.get("min_hours_per_week"),
+        "sort_alphabetically": form.cleaned_data.get("sort_alphabetically", False),
         "chart_customizations": _extract_form_customizations(
             form.cleaned_data,
             ["clockify_total_hours", "clockify_weekly_avg", "clockify_standard_deviation"],
@@ -794,6 +795,7 @@ def _run_github_common(request, form, source: str):
         "start_date": _as_iso_date(form.cleaned_data["start_date"]),
         "end_date": _as_iso_date(form.cleaned_data["end_date"]),
         "names_map": _parse_yaml_upload(form.cleaned_data.get("names_yaml")),
+        "sort_alphabetically": form.cleaned_data.get("sort_alphabetically", False),
         "chart_customizations": _extract_form_customizations(form.cleaned_data, chart_keys),
     }
 

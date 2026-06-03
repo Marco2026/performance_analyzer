@@ -274,6 +274,7 @@ def run_job(job: AnalysisJob, runtime_token: str | None = None) -> AnalysisJob:
                     params.get("clockify_names_file") or params.get("names_file")
                 ),
                 "names_map": params.get("names_map") or {},
+                "sort_alphabetically": params.get("sort_alphabetically", False),
                 "thresholds": {
                     "ideal_hours_per_week": params.get("ideal_hours_per_week"),
                     "min_hours_per_week": params.get("min_hours_per_week"),
@@ -296,6 +297,7 @@ def run_job(job: AnalysisJob, runtime_token: str | None = None) -> AnalysisJob:
                     params.get("github_names_file") or params.get("names_file")
                 ),
                 "names_map": params.get("names_map") or {},
+                "sort_alphabetically": params.get("sort_alphabetically", False),
             }
             config["github"] = github_cfg
             _run_github(config)

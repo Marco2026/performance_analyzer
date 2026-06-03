@@ -19,6 +19,7 @@ class ClockifyRunForm(forms.Form):
     names_yaml = forms.FileField(required=True, label="YAML de nombres")
     ideal_hours_per_week = forms.FloatField(required=False, min_value=0)
     min_hours_per_week = forms.FloatField(required=False, min_value=0)
+    sort_alphabetically = forms.BooleanField(required=False, label="Ordenar alfabéticamente", initial=False)
 
 
 for _field_name, _field in _chart_customization_fields(
@@ -44,6 +45,7 @@ class GitHubTimeRunForm(forms.Form):
     start_date = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     end_date = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     names_yaml = forms.FileField(required=True, label="YAML de nombres")
+    sort_alphabetically = forms.BooleanField(required=False, label="Ordenar alfabéticamente", initial=False)
 
     def clean(self):
         cleaned = super().clean()

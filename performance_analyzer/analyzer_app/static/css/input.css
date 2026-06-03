@@ -506,6 +506,40 @@
     @apply my-[18px] border-0 border-t border-dashed border-slatebrand-300;
   }
 
+  /* Apple-style toggle switch */
+  .sort-toggle-group {
+    @apply my-2.5 flex items-center gap-3 py-2;
+  }
+
+  .sort-toggle-wrapper {
+    @apply flex items-center gap-2.5;
+  }
+
+  .sort-toggle-wrapper input[type="checkbox"] {
+    @apply hidden;
+  }
+
+  .sort-toggle-switch {
+    @apply relative inline-flex h-8 w-14 flex-shrink-0 cursor-pointer rounded-full bg-slatebrand-300 transition-colors duration-300 ease-in-out;
+  }
+
+  .sort-toggle-switch.active {
+    @apply bg-emerald-500;
+  }
+
+  .sort-toggle-switch::after {
+    @apply absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow-md transition-transform duration-300 ease-in-out;
+    content: '';
+  }
+
+  .sort-toggle-switch.active::after {
+    @apply translate-x-6;
+  }
+
+  .sort-toggle-label {
+    @apply cursor-pointer select-none font-semibold text-slatebrand-700;
+  }
+
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,

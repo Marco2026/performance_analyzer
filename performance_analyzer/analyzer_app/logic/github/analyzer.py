@@ -72,9 +72,9 @@ class GitHubAnalyzer(BaseAnalyzer):
                         mapping.get(user, user): value for user, value in sp_split.items()
                     }
 
-        time_summary = selector.summary_per_user(self._data)
-        story_points_summary = selector.story_points_per_user(self._data)
-        performance_summary = selector.performance_per_user(self._data)
+        time_summary = selector.summary_per_user(self._data, sort_alphabetically=cfg.get("sort_alphabetically", True))
+        story_points_summary = selector.story_points_per_user(self._data, sort_alphabetically=cfg.get("sort_alphabetically", True))
+        performance_summary = selector.performance_per_user(self._data, sort_alphabetically=cfg.get("sort_alphabetically", True))
 
         self._processed = {
             "time": time_summary,

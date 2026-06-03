@@ -30,7 +30,7 @@ def _build_cycle_time_map(issues: list[dict]) -> dict[str, list[float]]:
     return user_map
 
 
-def summary_per_user(issues: list[dict]) -> dict[str, dict]:
+def summary_per_user(issues: list[dict], sort_alphabetically: bool = True) -> dict[str, dict]:
     lead_map = _build_lead_time_map(issues)
     cycle_map = _build_cycle_time_map(issues)
     users = sorted(set(lead_map) | set(cycle_map))
@@ -49,10 +49,14 @@ def summary_per_user(issues: list[dict]) -> dict[str, dict]:
             "avg_cycle_time_days": round(total_cycle / cycle_count, 2) if cycle_count else 0.0,
             "total_cycle_time_days": round(total_cycle, 2),
         }
+
+    if not sort_alphabetically:
+        result = dict(sorted(result.items(), key=lambda x: x[1].get("total_cycle_time_days", 0)))
+
     return result
 
 
-def story_points_per_user(issues: list[dict]) -> dict[str, dict[str, float]]:
+def story_points_per_user(issues: list[dict], sort_alphabetically: bool = True) -> dict[str, dict[str, float]]:
     assigned: dict[str, float] = defaultdict(float)
     completed: dict[str, float] = defaultdict(float)
 
@@ -69,7 +73,7 @@ def story_points_per_user(issues: list[dict]) -> dict[str, dict[str, float]]:
                 completed[user] += share
 
     users = sorted(set(assigned) | set(completed))
-    return {
+    result = {
         user: {
             "assigned_story_points": round(assigned.get(user, 0.0), 2),
             "completed_story_points": round(completed.get(user, 0.0), 2),
@@ -77,8 +81,13 @@ def story_points_per_user(issues: list[dict]) -> dict[str, dict[str, float]]:
         for user in users
     }
 
+    if not sort_alphabetically:
+        result = dict(sorted(result.items(), key=lambda x: x[1].get("completed_story_points", 0)))
 
-def performance_per_user(issues: list[dict]) -> dict[str, dict[str, float]]:
+    return result
+
+
+def performance_per_user(issues: list[dict], sort_alphabetically: bool = True) -> dict[str, dict[str, float]]:
     completed_story_points: dict[str, float] = defaultdict(float)
     cycle_days: dict[str, float] = defaultdict(float)
     completed_without_story_points: dict[str, int] = defaultdict(int)
@@ -113,6 +122,10 @@ def performance_per_user(issues: list[dict]) -> dict[str, dict[str, float]]:
             "performance_sp_per_day": round(total_sp / total_cycle, 4) if total_cycle > 0 else 0.0,
             "completed_without_story_points": float(completed_without_story_points.get(user, 0)),
         }
+
+    if not sort_alphabetically:
+        result = dict(sorted(result.items(), key=lambda x: x[1].get("performance_sp_per_day", 0)))
+
     return result
 
 

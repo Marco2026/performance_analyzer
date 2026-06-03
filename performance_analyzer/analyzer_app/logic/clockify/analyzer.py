@@ -11,6 +11,7 @@ class ClockifyAnalyzer(BaseAnalyzer):
             csv_path=cfg["csv_path"],
             names_file=cfg.get("names_file"),
             names_map=cfg.get("names_map"),
+            sort_alphabetically=cfg.get("sort_alphabetically", False),
         )
 
     def process(self) -> None:

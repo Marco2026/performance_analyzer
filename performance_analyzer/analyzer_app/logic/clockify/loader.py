@@ -45,16 +45,22 @@ def load_and_prepare(
     csv_path: str,
     names_file: str | None = None,
     names_map: dict | None = None,
+    sort_alphabetically: bool = False,
 ) -> pd.DataFrame:
     dataframe = pd.read_csv(csv_path)
     mapping = _normalize_mapping(names_map)
     if not mapping and names_file:
         mapping = _load_name_mapping(names_file)
 
-    return (
+    df = (
         dataframe.pipe(_remove_unused_columns)
         .pipe(_aggregate_hours)
         .pipe(_apply_name_mapping, mapping)
-        .sort_values("Duration (h)", ascending=True)
-        .reset_index(drop=True)
     )
+
+    if sort_alphabetically:
+        df = df.sort_values("User", ascending=True)
+    else:
+        df = df.sort_values("Duration (h)", ascending=True)
+
+    return df.reset_index(drop=True)
